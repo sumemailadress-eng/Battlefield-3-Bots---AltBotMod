@@ -6908,8 +6908,15 @@ static void engage_seen(int i, char *t, char *veh, float d)
     }
 }
 
+// AltBotMod V35.4: a clear line of sight works both ways. When a bot sees an enemy bot, that bot looks back on its next
+// tick (not up to 0.5 s later) and reuses the result - no ray of its own - if the seer is within its own detection range
+// (any direction: it is being looked at by an enemy in the open). Bot-against-bot fights start sooner and cost half the rays
+// (the reference visits every pair of bots once and lets both shoot).
+static char *g_seenBack[MAX_BOTS]; static unsigned g_seenBackAt[MAX_BOTS], g_seenBackUsed;
 static void detect_tick(int i)
 {
+    unsigned backAt = g_seenBackAt[i]; char *backWho = g_seenBack[i];   // (taken now: every way out below leaves it used)
+    g_seenBackAt[i] = 0;
     char *pl = H->bots[i], *s = *(char **)(pl + OFF_PLAYER_SOLDIER);
     if (!s || player_vehicle(pl) || !bot_brain(i)->enabled) return;   // (brain off by hand: driven from the console)
     char *pm = player_manager();
@@ -6948,7 +6955,8 @@ static void detect_tick(int i)
     // Range/FOV tests cover every player; bound expensive sight rays.
     // AltBotMod V17: soldiers on foot first, then vehicles - a helicopter overhead no longer hides the soldier behind it
     // (an aircraft is the AA launchers' job: engage_seen leaves vehicles to rocket_scan)
-    for (int pass = 0; pass < 2 && !best; pass++)
+    int lookBackOnly = backAt && (H->frame + i * 2) % 15 != 0;   // AltBotMod V35.4: called early to look back - no rays of its own
+    for (int pass = 0; pass < 2 && !best && !lookBackOnly; pass++)
     for (int k = 0; k < nCandidates; k++) {
         char *t = candidate[k].player, *veh = candidate[k].vehicle;
         if ((veh != NULL) != pass) continue;
@@ -6966,7 +6974,23 @@ static void detect_tick(int i)
         bestD = d; best = t; bestVeh = veh; bestK = candidate[k].slot;
         break;
     }
+    if (!best && backAt && H->frame - backAt <= 15) {   // AltBotMod V35.4: looked at by an enemy bot just now
+        for (unsigned k = 0; k < count && k < 64; k++) {
+            char *t = arr[k];
+            if (t != backWho || player_team(t) == player_team(pl) || *(char **)(t + OFF_PLAYER_VEHICLE)) continue;
+            char *ts = *(char **)(t + OFF_PLAYER_SOLDIER);
+            if (!ts || *(float *)(ts + OFF_SOLDIER_HEALTH) <= 0) break;
+            float *tp = (float *)(ts + OFF_SOLDIER_SPAWN_POSITION), dx = tp[0] - me[0], dy = tp[1] - me[1], dz = tp[2] - me[2];
+            float d = sqrtf(dx * dx + dy * dy + dz * dz);
+            if (d <= (is_recon(i) ? RECON_SPOTTED_RANGE : DETECT_RANGE_INFANTRY)) { best = t; bestVeh = NULL; bestD = d; bestK = k; g_seenBackUsed++; }
+            break;
+        }
+    }
     if (!best) return;
+    {   // AltBotMod V35.4: an enemy bot on foot this bot sees (with a clear line) looks back on its next tick
+        int j = bot_index(best);
+        if (j >= 0 && j != i && !bestVeh && !player_vehicle(pl) && !g_seenBackAt[j]) { g_seenBack[j] = pl; g_seenBackAt[j] = H->frame ? H->frame : 1; }
+    }
     // identify first: spot it unless it was spotted by a bot just now
     if (!(g_spottedWho[bestK] == best && H->frame - g_spottedAt[bestK] < SPOT_COOLDOWN_FRAMES) && bot_spot(pl, best)) {
         g_spottedAt[bestK] = H->frame;
@@ -12585,7 +12609,7 @@ static void enhanced_forget(int i)
     FORGET(g_lmProg);   // AltBotMod V13: live map no-progress watch
     FORGET(g_lockWantAt);FORGET(g_lockWantPos);FORGET(g_lockWantDir);FORGET(g_lockWantReach);FORGET(g_lockCtrl);FORGET(g_lockCtrlAt);FORGET(g_lockXf);FORGET(g_lockAttempt);FORGET(g_lockTargetFrames);FORGET(g_lockForced);FORGET(g_lockBest);FORGET(g_lockSeenFrames);FORGET(g_lockNativeSince);FORGET(g_lockAttemptAt);   // AltBotMod V25-V26: the game's lock
     FORGET(g_lockWantEnt);FORGET(g_lockWantEntSince);FORGET(g_lockWantEntAt);FORGET(g_lockFakeAt);FORGET(g_gunNoMissiles);   // AltBotMod V29: the lock put in place
-    FORGET(g_vring);FORGET(g_joinFailAt);FORGET(g_joinFailId);FORGET(g_joinFailPos);FORGET(g_breachUntil);FORGET(g_supplyFailTo);FORGET(g_zonePathAt);FORGET(g_supplyFailAt);FORGET(g_breachKnife);FORGET(g_breachMat);FORGET(g_paneBest);FORGET(g_paneBestAt);FORGET(g_paneWalkUntil);FORGET(g_paneSpotAt);FORGET(g_paneSpotTries);FORGET(g_paneSpot);FORGET(g_breachAt);FORGET(g_breachYaw);FORGET(g_breachPitch);FORGET(g_breachPos);FORGET(g_breachFrom);FORGET(g_breachTo);FORGET(g_breachTries);FORGET(g_gunSeenFor);FORGET(g_gunSeenAt);FORGET(g_gunSeenOk);FORGET(g_exitAt);FORGET(g_swimming);FORGET(g_swimSide);FORGET(g_swimCheckAt);FORGET(g_swimSince);FORGET(g_swimProgAt);FORGET(g_swimTurnUntil);FORGET(g_swimProg);FORGET(g_escapeFails);FORGET(g_escapeFailAt);FORGET(g_escapeUntil);FORGET(g_escapeJumpAt);FORGET(g_escapeGoal);FORGET(g_escapeProg);FORGET(g_gunArcSkip);FORGET(g_gunArcSkipUntil);FORGET(g_gunTurned);
+    FORGET(g_vring);FORGET(g_joinFailAt);FORGET(g_joinFailId);FORGET(g_joinFailPos);FORGET(g_breachUntil);FORGET(g_supplyFailTo);FORGET(g_zonePathAt);FORGET(g_supplyFailAt);FORGET(g_breachKnife);FORGET(g_breachMat);FORGET(g_paneBest);FORGET(g_paneBestAt);FORGET(g_paneWalkUntil);FORGET(g_paneSpotAt);FORGET(g_paneSpotTries);FORGET(g_paneSpot);FORGET(g_breachAt);FORGET(g_breachYaw);FORGET(g_breachPitch);FORGET(g_breachPos);FORGET(g_breachFrom);FORGET(g_breachTo);FORGET(g_breachTries);FORGET(g_gunSeenFor);FORGET(g_gunSeenAt);FORGET(g_gunSeenOk);FORGET(g_exitAt);FORGET(g_swimming);FORGET(g_swimSide);FORGET(g_swimCheckAt);FORGET(g_swimSince);FORGET(g_swimProgAt);FORGET(g_swimTurnUntil);FORGET(g_swimProg);FORGET(g_seenBack);FORGET(g_seenBackAt);FORGET(g_escapeFails);FORGET(g_escapeFailAt);FORGET(g_escapeUntil);FORGET(g_escapeJumpAt);FORGET(g_escapeGoal);FORGET(g_escapeProg);FORGET(g_gunArcSkip);FORGET(g_gunArcSkipUntil);FORGET(g_gunTurned);
     FORGET(g_learnPending);FORGET(g_learnJumpAt);FORGET(g_learnPreJumpAt);   // AltBotMod V21: learning (a stuck spot being judged, its jump)
     FORGET(g_raHoldIdx);FORGET(g_raHoldUntil);FORGET(g_raCrouched);FORGET(g_raBeacon);FORGET(g_defendUntil);   // AltBotMod V15
     FORGET(g_aimPitch);
@@ -13174,7 +13198,7 @@ __declspec(dllexport) void botmod_tick(void)
         }
         g_where = "detect_tick";
         if (!g_air[i].phase) {
-            if ((H->frame + i * 2) % 15 == 0) detect_tick(i);
+            if ((H->frame + i * 2) % 15 == 0 || (g_seenBackAt[i] && H->frame != g_seenBackAt[i])) detect_tick(i);   // (V35.4: or looked at by an enemy bot)
             else if ((H->frame + i) % 6 == 0) close_threat_tick(i);
         }
         activity_tick(i);

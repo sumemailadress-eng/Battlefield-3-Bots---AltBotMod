@@ -9,6 +9,14 @@
 #define TN_PROX_V     1.2f   // ... and this close vertically: recorded paths that cross or touch
 #define TN_GAP_MAX    9.0f   // consecutive points further apart than this are not walked as one edge
 #define TN_LINK_MAX   30.0f  // a recorded link longer than this is ignored (bad data)
+// AltBotMod V35.4: a drop recorded on the way DOWN (consecutive points at least TN_DROP_V lower and steeper than
+// TN_DROP_SLOPE - a jump off a ledge, a wall, Damavand's cliff with the chute) is walked that way only: nobody climbs back
+// up it. Such a step may be longer than TN_GAP_MAX (a fall, or a chute glide within TN_GLIDE_ACROSS). A steep piece
+// recorded going UP (a ladder) stays a two-way link, as before.
+#define TN_DROP_V     3.0f
+#define TN_DROP_SLOPE 1.5f
+#define TN_GLIDE_SLOPE 0.5f    // a step longer than TN_GAP_MAX going down at least this steeply ...
+#define TN_GLIDE_ACROSS 20.0f  // ... and at most this far across: a chute glide
 
 typedef struct RawPoint {
     int path, point; float p[3]; unsigned input; int vehicles; int nlinks; int links[16][2];
@@ -258,9 +266,19 @@ int tn_load_text_kind(TraceNet *t, const char *text, size_t length, int kind)
     for (int k = 0; k + 1 < t->count; k++) {
         TNNode *a = &t->nodes[k], *b = &t->nodes[k + 1];
         if (a->path != b->path) continue;
-        float d = d3(a->p, b->p);
-        if (d > gapMax) continue;
-        ADD_EDGE(k, k + 1, d + fabsf(a->p[1] - b->p[1]) * 0.5f + (b->flags & TN_FLAG_CROUCH ? d * 0.5f : 0));
+        float d = d3(a->p, b->p), across = sqrtf(h2(a->p, b->p)), fall = a->p[1] - b->p[1];
+        // AltBotMod V35.4 (infantry only): a steep drop, or a step too long to be walked that goes down - a fall or the
+        // chute gliding down (Damavand's jump: 30 m down per point, then 9 m down for 9 m across under the chute)
+        int drop = !kind && fall >= TN_DROP_V &&
+                   (fall > across * TN_DROP_SLOPE || (d > gapMax && fall >= across * TN_GLIDE_SLOPE && across <= TN_GLIDE_ACROSS));
+        if (d > gapMax && !drop) continue;
+        float c = d + fabsf(a->p[1] - b->p[1]) * 0.5f + (b->flags & TN_FLAG_CROUCH ? d * 0.5f : 0);
+        if (drop) {   // one way, k -> k + 1: the field walks from b back to a, so the entry is kept at b (see tn_field)
+            if (ne + 1 > (int)ecap) { ecap *= 2; EdgeTmp *g_ = realloc(edges, ecap * sizeof *edges); if (!g_) goto fail; edges = g_; }
+            edges[ne].a = k + 1; edges[ne].b = k; edges[ne].c = across + fall * 0.25f; ne++; t->oneWayDrops++;
+            continue;
+        }
+        ADD_EDGE(k, k + 1, c);
     }
     for (int k = 0; k < nraw; k++) {
         if (raw[k].path < 0 || TN_SKIP(raw[k].path)) continue;
@@ -498,7 +516,7 @@ int tn_field(TraceNet *t, int id, const float goal[3], float radius)
         HeapItem it = heap_pop(heap, &hn);
         if (it.c > f->dist[it.n]) continue;
         for (int e = t->edgeStart[it.n]; e < t->edgeStart[it.n + 1]; e++) {
-            int m = t->edgeTo[e]; float c = it.c + t->edgeCost[e] * (prefer && (t->nodes[m].obj & t->nodes[it.n].obj & prefer) ? 0.8f : 1.0f);   // edges are symmetric
+            int m = t->edgeTo[e]; float c = it.c + t->edgeCost[e] * (prefer && (t->nodes[m].obj & t->nodes[it.n].obj & prefer) ? 0.8f : 1.0f);   // (an entry at it.n towards m: m can walk to it.n; symmetric except V35.4 drops)
             if (c < f->dist[m]) { f->dist[m] = c; f->next[m] = it.n; heap_push(heap, &hn, c, m); }
         }
     }

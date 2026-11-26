@@ -236,6 +236,7 @@ static int sniper_rifle(int i){(void)i;return 0;}static float sniper_reach(int i
 static int bot_spot(char*p,char*t){(void)p;(void)t;return 1;}static void bot_log(const char*f,...){(void)f;}
 static int ray_cast(const float*a,const float*b,float*hit,float*n){(void)a;(void)n;rays++;memcpy(hit,b,12);return b[2]<blockedBelow;}
 static void engage_seen(int i,char*p,char*v,float d){(void)i;(void)v;selected=p;selectedDistance=d;}
+static char*g_seenBack[64];static unsigned g_seenBackAt[64],g_seenBackUsed;static int bot_index(void*p){return p==players[2]?1:-1;}   /* AltBotMod V35.4 */
 '''+function(core,'detect_tick')+r'''
 int main(void){
  bm_defaults(&g_enhanced);H->frame=100;H->bots[0]=players[0];
@@ -244,7 +245,16 @@ int main(void){
  blockedBelow=1000;detect_tick(0);assert(rays==8 && !selected);
  rays=0;blockedBelow=8;detect_tick(0);assert(rays==4 && selected==players[4] && selectedDistance==8);
  rays=0;blockedBelow=0;*(int*)(players[1]+8)=1;detect_tick(0);assert(rays==1 && selected==players[2]);
- puts("PASS: actual full 64-player range/FOV shortlist bounds LOS at eight rays, nearest visible enemy and friendly exclusion");return 0;
+ puts("PASS: actual full 64-player range/FOV shortlist bounds LOS at eight rays, nearest visible enemy and friendly exclusion");
+ /* AltBotMod V35.4: players[2] is a bot (index 1): it was told to look back at the seer */
+ assert(g_seenBack[1]==players[0] && g_seenBackAt[1]==100);
+ /* looking back: called off its schedule with every ray blocked - no ray, the shared sight picks the seer */
+ g_seenBack[0]=players[5];g_seenBackAt[0]=99;rays=0;selected=NULL;blockedBelow=1000;H->frame=101;detect_tick(0);
+ assert(rays==0 && selected==players[5] && g_seenBackUsed==1 && !g_seenBackAt[0]);
+ /* too late (over 0.5 s) or a teammate: nothing */
+ g_seenBack[0]=players[5];g_seenBackAt[0]=80;selected=NULL;rays=0;H->frame=101;detect_tick(0);assert(!selected && !rays);
+ g_seenBack[0]=players[1];g_seenBackAt[0]=100;selected=NULL;rays=0;H->frame=101;detect_tick(0);assert(!selected && !rays);
+ puts("PASS: V35.4 - a bot seen by an enemy bot looks back on its next tick with no ray of its own (fresh, enemy only)");return 0;
 }
 '''
 

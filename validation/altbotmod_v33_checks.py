@@ -104,13 +104,13 @@ def check_command():
         assert (SC / f).is_file(), f
     assert not (SC / 'Command-last-folder.txt').exists(), 'a user-specific folder file must not ship'
     host = (SC / 'AltBotMod-Command.ps1').read_text()
-    assert "$script:CommandVersion='V35.3 / Command 1.6'" in host and "'V35.3 / Command 1.6'" in (SC / 'Command-Web/command.js').read_text()
+    assert "$script:CommandVersion='V35.4 / Command 1.6'" in host and "'V35.4 / Command 1.6'" in (SC / 'Command-Web/command.js').read_text()
     print('PASS: AltBotMod Command ships with Server Control')
 
 def check_version():
     eh = (SRC / 'enhanced.h').read_text()
-    assert '#define BM_ENHANCED_VERSION "AltBotMod V35.3 - New Ground"' in eh
-    assert 'New-BmBanner "AltBotMod V35.3"' in (SC / 'AltBotMod-ServerControl.ps1').read_text()
+    assert '#define BM_ENHANCED_VERSION "AltBotMod V35.4 - New Ground"' in eh
+    assert 'New-BmBanner "AltBotMod V35.4"' in (SC / 'AltBotMod-ServerControl.ps1').read_text()
     print('PASS: version V34')
 
 if __name__ == '__main__':

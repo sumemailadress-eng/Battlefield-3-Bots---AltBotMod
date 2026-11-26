@@ -51,6 +51,7 @@ typedef struct TraceNet {
     int labelledPaths;
     int primaryNodes, companionNodes;   // AltBotMod V18.2: waypoints from the mode's own file / from its companion file
     int learnedNodes;                   // AltBotMod V21: waypoints from routes human players showed (BotMod_learned)
+    int oneWayDrops;                    // AltBotMod V35.4: recorded drops walked down only (TN_DROP_V)
 } TraceNet;
 
 // Parse a saved route .map file. Vehicle-only paths (first point lists

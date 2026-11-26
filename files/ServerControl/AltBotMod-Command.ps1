@@ -3,7 +3,7 @@
 param([string]$ServerDir, [ValidateRange(1024,65535)][int]$Port = 8787, [switch]$LocalOnly, [switch]$NoBrowser, [switch]$Desktop)
 $ErrorActionPreference = 'Stop'
 $base = $PSScriptRoot
-$script:CommandVersion='V35.3 / Command 1.6'
+$script:CommandVersion='V35.4 / Command 1.6'
 trap {
     $why=$_.Exception.Message
     try { [IO.File]::AppendAllText((Join-Path $PSScriptRoot 'Command-error.log'),(Get-Date -Format s)+'  '+$why+"`r`n") } catch { }

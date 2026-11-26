@@ -50,9 +50,9 @@ def check_launchers():
     print('PASS: bots no longer man or spawn into TOW / Kornet launchers (AA emplacements unchanged)')
 
 def check_version():
-    assert '#define BM_ENHANCED_VERSION "AltBotMod V35.3 - New Ground"' in (SRC / 'enhanced.h').read_text()
-    assert 'New-BmBanner "AltBotMod V35.3"' in (SC / 'AltBotMod-ServerControl.ps1').read_text()
-    print('PASS: version V35.3')
+    assert '#define BM_ENHANCED_VERSION "AltBotMod V35.4 - New Ground"' in (SRC / 'enhanced.h').read_text()
+    assert 'New-BmBanner "AltBotMod V35.4"' in (SC / 'AltBotMod-ServerControl.ps1').read_text()
+    print('PASS: version V35.4')
 
 def check_setting_names():
     enh = (SRC / 'enhanced.c').read_text()
@@ -74,7 +74,7 @@ def check_updater():
     for f in ('Updater-Core.ps1', 'Update-Page.ps1'): assert (SC / f).is_file(), f
     cmd = (SC / 'AltBotMod-Command.ps1').read_text(); js = (SC / 'Command-Web/command.js').read_text()
     ver = re.search(r"CommandVersion='([^']+)'", cmd).group(1)
-    assert ver.startswith('V35.3') and ("state.meta.Version!=='%s'" % ver) in js
+    assert ver.startswith('V35.4') and ("state.meta.Version!=='%s'" % ver) in js
     assert "'/api/update/install'" in cmd and "/api/update/install" in js and 'update-dialog' in (SC / 'Command-Web/index.html').read_text()
     print('PASS: Release 1.2 updater: release file 1.2 = %s; Server Control Updates page; Command %s with /api/update' % (rel['build'], ver))
 

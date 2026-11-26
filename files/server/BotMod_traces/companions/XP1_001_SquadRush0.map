@@ -1,4 +1,4 @@
-pathIndex;pointIndex;transX;transY;transZ;inputVar;data;{"Primary":"XP1_001_RushLarge0.map","PrimaryBytes":389058,"AltBotMod":"infantry paths of ConquestAssaultLarge0 ConquestAssaultSmall0 ConquestAssaultSmall1 SquadDeathMatch0 TeamDeathMatch0 within 20 m of the primary waypoints"}
+pathIndex;pointIndex;transX;transY;transZ;inputVar;data;{"Primary":"XP1_001_RushLarge0.map","PrimaryBytes":389058,"AltBotMod":"infantry paths of ConquestAssaultLarge0 ConquestAssaultSmall0 ConquestAssaultSmall1 SquadDeathMatch0 TeamDeathMatch0 connectors within 20 m of the primary waypoints"}
 209;2;-216.379;155.925;-97.786;4;{"LinkMode":0,"Links":[[55,11]]}
 209;3;-215.835;155.925;-99.853;4;
 209;4;-216.061;155.925;-102.160;4;
@@ -5245,3 +5245,17 @@ pathIndex;pointIndex;transX;transY;transZ;inputVar;data;{"Primary":"XP1_001_Rush
 810;224;-152.094;151.456;-272.262;4;
 810;225;-153.469;151.722;-271.972;4;
 810;226;-154.844;151.996;-271.692;4;{"LinkMode":0,"Links":[[615,17]]}
+811;1;-190.000;160.840;132.000;3;{"LinkMode":0,"Links":[[414,257]]}
+811;2;-191.670;160.870;132.680;3;
+811;3;-193.330;160.910;133.360;3;
+811;4;-195.000;160.940;134.040;3;
+811;5;-196.660;160.970;134.730;3;
+811;6;-198.330;161.010;135.410;3;
+811;7;-199.990;161.040;136.090;3;
+811;8;-201.480;161.270;136.020;3;
+811;9;-202.700;161.800;134.800;3;
+811;10;-203.920;162.320;133.580;3;
+811;11;-205.590;162.890;133.500;3;
+811;12;-207.300;163.460;133.500;3;
+811;13;-209.000;164.040;133.500;3;
+811;14;-210.000;164.370;133.500;3;

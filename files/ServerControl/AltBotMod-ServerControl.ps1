@@ -116,7 +116,7 @@ $form.Font = $Font
 $top = New-Object Windows.Forms.Label
 $top.Text = "Server: $dir"; $top.AutoSize = $true; $top.Location = New-Object Drawing.Point(12, 60); $top.ForeColor = $Grey
 $form.Controls.Add($top)
-$banner = New-BmBanner "AltBotMod V35.3"; $form.Controls.Add($banner)   # AltBotMod V16.2
+$banner = New-BmBanner "AltBotMod V35.4"; $form.Controls.Add($banner)   # AltBotMod V16.2
 $status = New-Object Windows.Forms.StatusStrip
 $statusText = New-Object Windows.Forms.ToolStripStatusLabel
 $statusText.Text = 'Ready'

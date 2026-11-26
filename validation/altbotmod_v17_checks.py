@@ -127,10 +127,10 @@ def main():
     assert l13 == 17 and n13 >= 165 and l17 == 23 and w17 == 6 and n17 >= 213, (n13, l13, n17, l17, w17)
     print('PASS: V17 saved vehicle routes merged - MP_013 Rush 17 land routes (was 16), MP_017 Rush 23 land + 6 boat (was 22 + 2); every infantry path kept')
     core = (SRC / 'core.c').read_text(); gv = (SRC / 'gadget_variety.inc').read_text()
-    assert 'for (int pass = 0; pass < 2 && !best; pass++)' in core and 'if ((veh != NULL) != pass) continue;' in core
+    assert 'for (int pass = 0; pass < 2 && !best && !lookBackOnly; pass++)' in core and 'if ((veh != NULL) != pass) continue;' in core
     assert 'if(drive_goal_watch(i,d,vp))return;   // AltBotMod V17' in core
     assert 'static int enemy_air_up(int team)' in gv and 'd->weight * 3' in gv
-    assert '#define BM_ENHANCED_VERSION "AltBotMod V35.3 - New Ground"' in (SRC / 'enhanced.h').read_text()
+    assert '#define BM_ENHANCED_VERSION "AltBotMod V35.4 - New Ground"' in (SRC / 'enhanced.h').read_text()
     mn = (SRC / 'modes_native.inc').read_text()
     assert 'H->frame-g_rushAdvanceAt<90*30 && ++g_rushBadDeaths>=6' in mn and 'g_rush=g_rushBefore;' in mn and 'g_mcomDestroyedBy[k]!=1' in mn
     print('PASS: V17 Rush safety net - six bots dying outside the play area within 90 s of a sector change undo it (the station the game '

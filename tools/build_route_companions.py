@@ -8,6 +8,10 @@ waypoints (CLIP_H horizontally / CLIP_V vertically - the area that mode is playe
 primary's, labels / actions / vehicle paths left out (they belong to the other mode). Only new ground is added: stretches already
 within COVER_H of a network waypoint are left out, and each added piece is linked at both ends to the nearest network
 waypoint (JOIN_H) so it joins the routes bots already walk.
+AltBotMod V35.4: connectors - tools/route_connectors/<Level>_<Mode>.map (paths recorded for that very mode elsewhere,
+e.g. the Squad Rush and Capture the Flag pieces that join areas of a level: Damavand's cliff jump). Each of their infantry
+paths is added whole (no clipping: a jump leaves the network), unless it is ground already covered, and linked at each end
+to the nearest network waypoint within CONNECT_H / CONNECT_V (one end at least, or it is dropped).
 Usage: build_route_companions.py <BotMod_traces dir> [--report report.json]
 """
 import os, re, sys, json, math, collections
@@ -17,6 +21,8 @@ COVER_H, COVER_V = 3.0, 1.5     # a waypoint this close to one already in the ne
 JOIN_H, JOIN_V = 3.0, 1.5       # a new piece's ends are linked to the nearest network waypoint this close (none: piece dropped)
 MIN_PRIMARY = 50               # fewer infantry waypoints than this: not a usable file
 MIN_PIECE = 3                  # shorter runs of kept points are dropped
+CONNECT_H, CONNECT_V = 8.0, 3.0   # AltBotMod V35.4: a connector's ends join the network this close
+CONNECTORS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'route_connectors')
 MODE_ORDER = ["ConquestLarge0", "ConquestSmall0", "ConquestAssaultLarge0", "ConquestAssaultSmall0", "ConquestAssaultSmall1",
               "RushLarge0", "SquadRush0", "TeamDeathMatch0", "SquadDeathMatch0", "GunMaster0", "Domination0", "TankSuperiority0",
               "Scavenger0", "CaptureTheFlag0", "AirSuperiority0"]
@@ -148,6 +154,24 @@ def build(tdir):
                             for (pt, x, y, z, inp, data) in run: have.add(x, y, z, (newp, pt))
                             added[om] += len(run)
                         k0 = k1 + 1
+            # AltBotMod V35.4: this mode's connectors, whole
+            cfile = os.path.join(CONNECTORS, key + '.map'); connected = 0
+            if os.path.exists(cfile):
+                cpaths, cveh = parse(cfile)
+                for k, pts in cpaths.items():
+                    if k in cveh or len(pts) < 2: continue
+                    if all(have.near(x, y, z, COVER_H, COVER_V) for (_, x, y, z, _, _) in pts): continue   # ground already covered
+                    ends = {}
+                    for q in (0, len(pts) - 1):
+                        hit = have.nearest(*pts[q][1:4], CONNECT_H, CONNECT_V)
+                        if hit: ends[q] = hit[1]
+                    if not ends: continue
+                    newp = nxt; nxt += 1; pieces += 1; connected += 1
+                    for q, (pt, x, y, z, inp, data) in enumerate(pts):
+                        d = '{"LinkMode":0,"Links":[[%d,%d]]}' % ends[q] if q in ends else ''
+                        rows.append(f'{newp};{q + 1};{x:.3f};{y:.3f};{z:.3f};{inp & 0xFF};{d}')
+                    for q, (pt, x, y, z, inp, data) in enumerate(pts): have.add(x, y, z, (newp, q + 1))
+                    added['connectors'] += len(pts)
             if rows:
                 with open(out, 'w', encoding='utf-8', newline='\n') as f:
                     # the runtime only attaches it to the file it was built for (name and size in this header line)
@@ -156,7 +180,7 @@ def build(tdir):
                     f.write('\n'.join(rows) + '\n')
             elif os.path.exists(out): os.remove(out)
             report[key] = {'primary': P['fn'], 'exact': prim == mode, 'primaryWaypoints': P['inf'], 'added': sum(added.values()),
-                           'from': dict(added), 'pieces': pieces, 'pathsAlreadyCovered': dropped_dup}
+                           'from': dict(added), 'pieces': pieces, 'pathsAlreadyCovered': dropped_dup, 'connectors': connected}
     return report
 
 if __name__ == '__main__':

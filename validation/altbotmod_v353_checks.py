@@ -6,7 +6,7 @@
    defenders to defuse. Report: research/rush-mcom-audit.txt.
 2. The bases with no saved route are known ones only: attackers' vehicle starts at sea / on carriers and airfields
    (MP_012, MP_017, MP_018, Death Valley, Alborz) that the navigation grid walks (live grids checked) or vehicles leave,
-   and Damavand Peak Squad Rush stage 2 (the summit: see 3). A new gap fails the check.
+   A new gap fails the check. (V35.4: Damavand Peak Squad Rush stage 2 walks the recorded cliff jump down - one-way drops.)
 3. A Rush bot with no route at all three times in 20 s goes over the side and swims (water on the way) or walks off the
    edge with its parachute (the M-COM 60+ m below, within 700 m): wired into the Rush planner (escape_consider_at).
 4. Version.
@@ -18,7 +18,6 @@ SC = ROOT / 'files/ServerControl'
 KNOWN = {
     ('MP_012', 'RushLarge0', 1, 1),
     ('MP_012', 'RushLarge0', 2, 1),
-    ('MP_013', 'SquadRush0', 3, 1),
     ('MP_017', 'RushLarge0', 1, 1),
     ('MP_017', 'RushLarge0', 2, 1),
     ('MP_018', 'RushLarge0', 1, 1),
@@ -33,7 +32,6 @@ KNOWN = {
     ('XP3_Alborz', 'RushLarge0', 4, 1),
     ('XP3_Alborz', 'RushLarge0', 5, 1),
     ('XP3_Alborz', 'RushLarge0', 6, 1),
-    ('XP3_Alborz', 'SquadRush0', 3, 1),
     ('XP3_Valley', 'RushLarge0', 1, 1),
     ('XP3_Valley', 'RushLarge0', 2, 1),
     ('XP3_Valley', 'RushLarge0', 3, 2),
@@ -56,7 +54,7 @@ def audit(cc):
         for team in re.findall(r'team(\d) NO route from base', line): gaps.add((r[1], r[2], int(r[3]), int(team)))
         assert 'team1 route' in line or 'team2 route' in line or 'NO waypoint within 15 m' in line, line   # one side at least walks the saved routes (or mesh only)
     assert gaps <= KNOWN, sorted(gaps - KNOWN)
-    assert ok >= 220, ok
+    assert ok >= 222, ok   # (V35.4: + Damavand's jump and the Alborz Squad Rush connector)
     print('PASS: %d Rush / Squad Rush M-COMs - %d reached by saved routes to within 3 m from both teams\' bases; the other %d base(s) are the known vehicle starts / Damavand summit (no new gap)' % (total, ok, len(gaps)))
 
 def check_escape():
@@ -70,10 +68,10 @@ def check_escape():
     print('PASS: a Rush bot with no route 3 times in 20 s swims (water on the way) or walks off the edge with its chute (the M-COM 60+ m below); Conquest keeps water only')
 
 def check_version():
-    assert '#define BM_ENHANCED_VERSION "AltBotMod V35.3 - New Ground"' in (SRC / 'enhanced.h').read_text()
-    assert 'New-BmBanner "AltBotMod V35.3"' in (SC / 'AltBotMod-ServerControl.ps1').read_text()
-    assert 'build=V35.3 - New Ground' in (SC / 'AltBotMod-Release.txt').read_text()
-    print('PASS: version V35.3 (Release 1.2)')
+    assert '#define BM_ENHANCED_VERSION "AltBotMod V35.4 - New Ground"' in (SRC / 'enhanced.h').read_text()
+    assert 'New-BmBanner "AltBotMod V35.4"' in (SC / 'AltBotMod-ServerControl.ps1').read_text()
+    assert 'build=V35.4 - New Ground' in (SC / 'AltBotMod-Release.txt').read_text()
+    print('PASS: version V35.4 (Release 1.2)')
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('--cc', default=os.environ.get('CC', 'gcc')); ap.add_argument('--sanitize', action='store_true'); args = ap.parse_args()
