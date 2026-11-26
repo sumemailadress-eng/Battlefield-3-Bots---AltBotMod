@@ -3175,6 +3175,7 @@ static unsigned char g_swimming[MAX_BOTS], g_swimSide[MAX_BOTS]; static unsigned
 static float g_swimProg[MAX_BOTS][2]; static unsigned g_swimStarts;
 static unsigned char g_escapeFails[MAX_BOTS]; static unsigned g_escapeFailAt[MAX_BOTS], g_escapeUntil[MAX_BOTS], g_escapeJumpAt[MAX_BOTS], g_escapes; static float g_escapeGoal[MAX_BOTS][3], g_escapeProg[MAX_BOTS][2];
 static void escape_consider(int i, char *soldier, int f);
+static int escape_consider_at(int i, char *soldier, const float *goal, const char *what, int drops);   // AltBotMod V35.3: Rush M-COMs too
 static int g_overflowFlag[MAX_BOTS];        // spare guards keep an attack assignment until it is taken / unreachable
 typedef struct FlagRouteRequest {
     char *soldier; int flag,pending,routeActive,routeFlag,floor,candidate,nfloors,sector;
@@ -12830,22 +12831,40 @@ static const float *swim_goal(int i, const float *p)
 // 300 m (Wake Island's carrier, a pier, a rock), walks straight at the objective - off the edge into the sea - and swims
 // from there (swim_steer_tick). Up to 45 s; then the usual recovery. (Wake Island live: bots stood on the carrier deck,
 // "no route to flag N (A* exhausted after 3695 nodes)" for minutes.)
-static void escape_consider(int i, char *soldier, int f)
+// AltBotMod V35.3: the same for any goal (Rush: the M-COM a bot is sent to), and a second way out - a goal far below
+// (Damavand Peak's summit in Squad Rush stage 2: the M-COM is 400 m down the mountain and nothing walks there). The
+// bot walks straight at it, off the edge; fall_tick pulls the chute and glides it towards the objectives. drops: allow
+// that second way (Rush only).
+#define ESCAPE_DROP_MIN   60.0f    // the goal this much lower ...
+#define ESCAPE_DROP_REACH 700.0f   // ... and at most this far across
+static int escape_consider_at(int i, char *soldier, const float *goal, const char *what, int drops)
 {
-    if (!soldier || player_vehicle(H->bots[i]) || g_swimming[i] || H->frame < g_escapeUntil[i] || f < 0 || f >= g_flagCount) return;
+    if (!soldier || !goal || player_vehicle(H->bots[i]) || g_swimming[i] || g_gliding[i] || H->frame < g_escapeUntil[i]) return 0;
     if (!g_escapeFailAt[i] || H->frame - g_escapeFailAt[i] > 20 * 30) { g_escapeFails[i] = 0; g_escapeFailAt[i] = H->frame ? H->frame : 1; }
-    if (++g_escapeFails[i] < 3) return;
+    if (++g_escapeFails[i] < 3) return 0;
     g_escapeFails[i] = 0; g_escapeFailAt[i] = 0;
     NavGrid *g = *nav_slot();
-    float *pos = (float *)(soldier + OFF_SOLDIER_POSITION), *goal = flag_pos(f);
-    if (!g || g->phase != 2 || !goal) return;
+    float *pos = (float *)(soldier + OFF_SOLDIER_POSITION);
+    if (!g || g->phase != 2 || !isfinite(goal[0]) || !isfinite(goal[1]) || !isfinite(goal[2])) return 0;
     float w = nav_water_along(g, pos[0], pos[2], goal[0], goal[2], 300.0f);
-    if (w < 0) return;
+    float drop = pos[1] - goal[1], across = sqrtf((goal[0] - pos[0]) * (goal[0] - pos[0]) + (goal[2] - pos[2]) * (goal[2] - pos[2]));
+    int jump = drops && w < 0 && drop >= ESCAPE_DROP_MIN && across <= ESCAPE_DROP_REACH;
+    if (w < 0 && !jump) return 0;
     memcpy(g_escapeGoal[i], goal, 12);
     g_escapeUntil[i] = H->frame + 45 * 30; g_escapeJumpAt[i] = H->frame + 45; g_escapeProg[i][0] = pos[0]; g_escapeProg[i][1] = pos[2]; g_escapes++;
-    if (g_escapes <= 10 || g_escapes % 25 == 0)
-        bot_log("swim: %s is cut off at (%.0f, %.1f, %.0f) - no route to any objective; water %.0f m away towards flag %d: goes over the side and swims (%u so far)",
-                (char *)H->bots[i] + OFF_PLAYER_ONLINE_NAME, pos[0], pos[1], pos[2], w, f, g_escapes);
+    if (g_escapes <= 10 || g_escapes % 25 == 0) {
+        if (jump) bot_log("fall: %s is cut off at (%.0f, %.1f, %.0f) - no route to %s %.0f m below: walks off the edge with its parachute (%u so far)",
+                          (char *)H->bots[i] + OFF_PLAYER_ONLINE_NAME, pos[0], pos[1], pos[2], what, drop, g_escapes);
+        else bot_log("swim: %s is cut off at (%.0f, %.1f, %.0f) - no route to %s; water %.0f m away towards it: goes over the side and swims (%u so far)",
+                     (char *)H->bots[i] + OFF_PLAYER_ONLINE_NAME, pos[0], pos[1], pos[2], what, w, g_escapes);
+    }
+    return 1;
+}
+static void escape_consider(int i, char *soldier, int f)
+{
+    if (f < 0 || f >= g_flagCount) return;
+    char what[24]; snprintf(what, sizeof what, "flag %d", f);
+    escape_consider_at(i, soldier, flag_pos(f), what, 0);   // (Conquest: water only, as in V30)
 }
 static int escape_steer(int i, char *soldier)
 {

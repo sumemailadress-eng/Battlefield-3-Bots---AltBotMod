@@ -11,6 +11,7 @@ BOT=re.search(r'static struct \{int target.*?g_modeBot\[MAX_BOTS\];',state)[0]
 PRE=r'''
 static int g_crateEvents;
 static int indoor_spot(int i,const float*a,float r,float*o){(void)i;(void)a;(void)r;(void)o;return 0;}   /* AltBotMod V18 */
+static int g_escapeCalls;static int escape_consider_at(int i,char*s,const float*g,const char*w,int d){(void)i;(void)s;(void)g;(void)w;(void)d;g_escapeCalls++;return 0;}   /* AltBotMod V35.3 */
 static int squad_order_rush(int i){(void)i;return 0;}static int mcom_pane_tick(int i,char*s,const float*g){(void)i;(void)s;(void)g;return 0;}static int zone_guard_point(const float*m,unsigned s,float*o){(void)m;(void)s;(void)o;return 0;}   /* AltBotMod V34 */
 #include <assert.h>
 #include <math.h>

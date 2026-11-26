@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AltBotMod V35.2 - New Ground: offline checks.
+"""AltBotMod V35.3 - New Ground: offline checks.
 
 1. There are 110 objective meshes (110 level / mode meshes, 13 more than V34: the new Squad Rush meshes
    and Alborz Tank Superiority; all re-cut with corners clear of wall ends and floors rescanned). The file-for-file check
@@ -156,9 +156,9 @@ def check_game_side():
     print('PASS: the seed changes with each life, the bot\'s team weighs the danger (3 of 4 lives), every death on foot is noted on the mesh')
 
 def check_version():
-    assert '#define BM_ENHANCED_VERSION "AltBotMod V35.2 - New Ground"' in (SRC / 'enhanced.h').read_text()
-    assert 'New-BmBanner "AltBotMod V35.2"' in (SC / 'AltBotMod-ServerControl.ps1').read_text()
-    print('PASS: version V35.2')
+    assert '#define BM_ENHANCED_VERSION "AltBotMod V35.3 - New Ground"' in (SRC / 'enhanced.h').read_text()
+    assert 'New-BmBanner "AltBotMod V35.3"' in (SC / 'AltBotMod-ServerControl.ps1').read_text()
+    print('PASS: version V35.3')
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('--sanitize', action='store_true'); a = ap.parse_args()

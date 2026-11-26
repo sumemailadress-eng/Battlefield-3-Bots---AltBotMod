@@ -127,7 +127,7 @@ def main():
     rush = [f for f in TRACES.glob('*Rush*.map')]
     assert rush and all('"Objectives"' in f.read_text(errors='ignore') for f in rush)
     print('PASS: our %d Rush route files keep their objective tags' % len(rush))
-    assert '#define BM_ENHANCED_VERSION "AltBotMod V35.2 - New Ground"' in eh
+    assert '#define BM_ENHANCED_VERSION "AltBotMod V35.3 - New Ground"' in eh
     print('PASS: version (current)')
 
 if __name__ == '__main__':

@@ -422,7 +422,7 @@ int main(void)
     assert 'if(!grid || grid->phase!=2 ||' in core   # extension for every mode (V15: vehicle modes only)
     assert ': bm_armored(bm_vehicle_profile(vehicle_name(v))) ? 2 : 1;' in core   # jeeps / boats take spawn passengers
     assert 'if (passenger_dropout_tick(i, veh))' in core and 'vehicle_countermeasure_tick(i);   // AltBotMod V16' in core
-    assert '#define BM_ENHANCED_VERSION "AltBotMod V35.2 - New Ground"' in en and 'PilotEvery' not in ec
+    assert '#define BM_ENHANCED_VERSION "AltBotMod V35.3 - New Ground"' in en and 'PilotEvery' not in ec
     chat = (SRC / 'chat.c').read_text()
     assert 'const char *mp[1] = {"vars.maxPlayers"};' in chat and 'if (v > 0 && (m <= 0 || v < m)) m = v;' in chat   # V16.2.1: bots obey vars.maxPlayers
     assert '(fromCmdLine > 0 && fromCmdLine < maxPlayers)) maxPlayers = fromCmdLine;' in core

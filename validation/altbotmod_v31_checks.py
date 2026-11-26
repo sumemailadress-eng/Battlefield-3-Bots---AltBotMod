@@ -90,6 +90,7 @@ static Progress g_progress[MAX_BOTS];
 static float flags[2][3] = {{0, 0, 300}, {400, 0, 0}};
 static int g_flagCount = 2;
 static float *flag_pos(int f) { return flags[f]; }
+static unsigned char g_gliding[MAX_BOTS];   /* AltBotMod V35.3: escape_consider_at skips a bot in the air */
 static int objective_count(void) { return 2; }
 static const float *objective_pos(int f) { return flags[f]; }
 static char *vehicles[MAX_BOTS];
@@ -98,7 +99,9 @@ static float yaw_towards(float dx, float dz) { return atan2f(dx, dz); }
 static int reroutes, jumps; static char lastWhy[64];
 static void reroute_from_here(int i, char *s, const char *why) { (void)i; (void)s; reroutes++; snprintf(lastWhy, sizeof lastWhy, "%s", why); }
 static void press_button(int i, int a, int f) { (void)i; (void)f; if (a == EIA_JUMP) jumps++; }
-static void bot_log(const char *f, ...) { (void)f; }
+#include <stdarg.h>
+static char last[512];   /* AltBotMod V35.3: the last log line (the escape tests read it) */
+static void bot_log(const char *f, ...) { va_list a; va_start(a, f); vsnprintf(last, sizeof last, f, a); va_end(a); }
 /* the world: sea below y = 0 where z < 200 (and x > -50), a beach beyond; a rock at (0, 100) r 8; a deck at y 20 over x < -50 */
 static float sx[6];   /* soldier: pos[3], pad, yaw */
 static int g_lastHit;
@@ -170,6 +173,23 @@ int main(void)
     for (int k = 0; k < 3; k++) { escape_consider(0, soldier, 0); H->frame += 10; }
     assert(!g_escapeUntil[0]);
     puts("PASS: no escape when there is no water between the bot and the objective (the usual route recovery)");
+    /* 5. AltBotMod V35.3, Rush: cut off on a summit with the M-COM 400 m below and 160 m across (Damavand Squad Rush stage 2) */
+    float mcom[3] = {-240, -380, 150};
+    memset(g_escapeUntil, 0, sizeof g_escapeUntil); memset(g_escapeFails, 0, sizeof g_escapeFails); memset(g_escapeFailAt, 0, sizeof g_escapeFailAt);
+    flags[0][0] = -240; flags[0][1] = -380; flags[0][2] = 150;
+    for (int k = 0; k < 3; k++) { escape_consider(0, soldier, 0); H->frame += 10; }
+    assert(!g_escapeUntil[0]);   /* Conquest: water only, as before */
+    int got = 0; for (int k = 0; k < 3; k++) { got |= escape_consider_at(0, soldier, mcom, "M-COM 3", 1); H->frame += 10; }
+    assert(got && g_escapeUntil[0] > H->frame && strstr(last, "walks off the edge with its parachute") && strstr(last, "M-COM 3 400 m below"));
+    puts("PASS: V35.3 Rush - cut off on a summit (no route 3 times in 20 s, the M-COM 400 m below): walks off the edge, the chute takes it down; Conquest keeps the water-only rule");
+    /* too far across, or not far enough below: no jump */
+    float far[3] = {-900, -380, 150}, low[3] = {-240, -20, 150};
+    memset(g_escapeUntil, 0, sizeof g_escapeUntil); memset(g_escapeFails, 0, sizeof g_escapeFails); memset(g_escapeFailAt, 0, sizeof g_escapeFailAt);
+    got = 0; for (int k = 0; k < 3; k++) { got |= escape_consider_at(0, soldier, far, "M-COM 3", 1); H->frame += 10; }
+    for (int k = 0; k < 3; k++) { got |= escape_consider_at(0, soldier, low, "M-COM 3", 1); H->frame += 10; }
+    g_gliding[0] = 1; for (int k = 0; k < 3; k++) { got |= escape_consider_at(0, soldier, mcom, "M-COM 3", 1); H->frame += 10; } g_gliding[0] = 0;
+    assert(!got && !g_escapeUntil[0]);
+    puts("PASS: V35.3 Rush - no jump for a goal over 700 m across, less than 60 m below, or while already in the air");
     return 0;
 }
 '''
@@ -330,7 +350,7 @@ int main(void)
     for key, line in (('LockOnSeconds', 'FLOAT_KEY("LockOnSeconds", lockOnSeconds, 0, 6)'), ('DoorGunMeters', 'FLOAT_KEY("DoorGunMeters", doorGunRange, 150, 1500)')):
         assert line in en and "New-BmSetting '%s'" % key in sc, key
     assert 'c->lockOnSeconds = 0.5f;' in en and 'c->doorGunRange = 600.0f;' in en
-    assert '#define BM_ENHANCED_VERSION "AltBotMod V35.2 - New Ground"' in eh
+    assert '#define BM_ENHANCED_VERSION "AltBotMod V35.3 - New Ground"' in eh
     print('PASS: V31 source - door guns keep their gun at the end of its arc; DoorGunMeters; jets turn back 3 s before the edge of a wider area; LockOnSeconds and DoorGunMeters in Server Control; version V31')
 
 if __name__ == '__main__':

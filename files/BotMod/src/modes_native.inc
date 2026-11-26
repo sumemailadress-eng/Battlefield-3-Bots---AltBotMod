@@ -816,6 +816,12 @@ planned:
             // remains usable while a replacement is pending.
             g_modeBot[i].routePending=1;g_modeBot[i].plannedAt=H->frame+3;
         }else{
+            // AltBotMod V35.3: no route at all three times in 20 s - cut off (a carrier deck, Damavand's summit in Squad Rush):
+            // over the side and swim, or off the edge with the chute (escape_consider_at). Before, a Rush bot retried forever.
+            if(g_mode==BM_MODE_RUSH && target>0 && target<=16){
+                char what[24];snprintf(what,sizeof what,"M-COM %d",target);
+                if(escape_consider_at(i,soldier,goal,what,1)){g_modeBot[i].plannedAt=H->frame+45*30;if(operator)bm_rush_release(&g_rush,H->bots[i]);return;}
+            }
             g_modeBot[i].goalReady=0;g_modeBot[i].routePending=0;g_modeBot[i].plannedAt=H->frame+3*30;
             if(operator)bm_rush_release(&g_rush,H->bots[i]);
         }

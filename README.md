@@ -2,13 +2,14 @@
 
 **AltBotMod** adds AI bots to a Battlefield 3 dedicated server. It is a native mod: no Venice Unleashed, and players need nothing extra. It runs on the ALP, bf4play and BF-Portable builds of `bf3_server_Final.exe`; the installer checks for that file before it changes anything.
 
-> **Version note:** this is public **Release 1.2**. It is built from the internal development line **V35.2 "New Ground"** (Release 1.1 was internal V35.1, Release V1 was internal V34 "Squad Up"). The internal version number appears in the server log (`enhanced: AltBotMod V35.2 - New Ground`). Release notes and the full development history are in [CHANGELOG-AltBotMod.md](CHANGELOG-AltBotMod.md).
+> **Version note:** this is public **Release 1.2**. It is built from the internal development line **V35.3 "New Ground"** (Release 1.1 was internal V35.1, Release V1 was internal V34 "Squad Up"). The internal version number appears in the server log (`enhanced: AltBotMod V35.3 - New Ground`). Release notes and the full development history are in [CHANGELOG-AltBotMod.md](CHANGELOG-AltBotMod.md).
 
 ## What's new in Release 1.2
 
 - **Capture the Flag on the objective mesh.** Operation Riverside, Nebandan Flats, Kiasar Railroad and Sabalan Pipeline now have an objective mesh around both flag stands, so raiders and guards walk proper paths near the stands. 115 objective meshes ship in total.
 - **No more bots stuck in TOW / Kornet launchers.** Their gunners shot at little and sat out the fight; bots now leave those to players. AA emplacements (C-RAM / Pantsir) are still used.
 - **Clearer setting names:** `SavedRoutes` and `ObjectiveMesh`. The installer renames the old keys in your settings files and keeps their values.
+- **Rush checked on every map.** All 242 Rush and Squad Rush M-COMs: 220 are reached by saved routes from both teams' bases; the rest start at vehicle spawns the grid walks. A Rush bot that is cut off now swims or parachutes down instead of standing still (Damavand Peak Squad Rush stage 2).
 - **Built-in updater.** Server Control has an **Updates** tab and AltBotMod Command an **⟳ Updates** button. They check GitHub for a newer release, show its notes, and download and install it in one click (see [Updating from the launcher](#updating-from-the-launcher)).
 - **Clearer log lines:** routes are called "saved routes" / "saved roads" and the mesh "objective mesh" everywhere.
 
@@ -72,7 +73,7 @@ Earlier releases: Release 1.1 fixed server lag and idle boats on maps with boats
 - Makes sure every BF-Portable server you run is set to 64 players (`vars.maxPlayers 64` in `Startup.txt` and `PLAYERS=64` in `_StartServer*.bat`). Only that value is changed, and the file is backed up first. Restart the server afterwards for it to take effect.
 - Creates the desktop and Start-menu shortcuts for AltBotMod Command.
 
-**Checking that it loaded:** open `BotMod_<port>.log` and look for `enhanced: AltBotMod V35.2 - New Ground`.
+**Checking that it loaded:** open `BotMod_<port>.log` and look for `enhanced: AltBotMod V35.3 - New Ground`.
 
 ---
 
@@ -344,7 +345,7 @@ To start learning from scratch on a map, delete its `.learn` file while the serv
 
 Each server writes `BotMod_<port>.log`. Useful lines:
 
-- `enhanced: AltBotMod V35.2 - New Ground` (version loaded)
+- `enhanced: AltBotMod V35.3 - New Ground` (version loaded)
 - `zone: ... walks the objective mesh` (mesh routes in use)
 - `zone: the mesh connection ... closed` (a stuck mesh link was closed)
 - `zone: ... deaths weighed` (in the mesh summary: deaths the routes avoided)
@@ -367,7 +368,7 @@ Each server writes `BotMod_<port>.log`. Useful lines:
 
 The validation suite lives in `validation\`.
 
-- **Release checks:** 74 offline check groups with AddressSanitizer and UndefinedBehaviorSanitizer. They cover the driving simulation, the throttle and lane rules, the lock-on put in place, jets' area and stall recovery, the vehicle position, and the zone and navigation logic.
+- **Release checks:** 75 offline check groups with AddressSanitizer and UndefinedBehaviorSanitizer. They cover the driving simulation, the throttle and lane rules, the lock-on put in place, jets' area and stall recovery, the vehicle position, and the zone and navigation logic.
 - **LAN checks:** 31 checks against two fake BF-Portable backends: finding servers, registering, players per PC, and joining.
 - **Installer checks:** `altbotmod_installer_tests.ps1` runs real file operations against a fixture (174 integration checks).
 - **Server Control and Command tests:** cover IP targets, join command lines, the accounts file, the running Command host and the updater (versions, download source, the update script).
@@ -399,6 +400,7 @@ Please report what you see for these:
 - Passenger exits (`passenger:` lines)
 - Jet stall recovery and the wider patrol area
 - Squad Rush on the 12 new levels (`rush:` lines)
+- Rush bots cut off on a carrier deck or Damavand's summit (`fall: ... walks off the edge` / `swim: ... goes over the side`)
 - The launcher updater on a real Windows PC (Server Control's Updates tab and Command's Updates button)
 - Bot boats on Kharg Island and other water maps (`drive: ... drives N waypoint(s)` after leaving the slip)
 

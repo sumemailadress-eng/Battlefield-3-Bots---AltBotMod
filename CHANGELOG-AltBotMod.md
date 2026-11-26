@@ -1,6 +1,6 @@
 # AltBotMod changelog
 
-Public releases: **Release 1.2** = internal V35.2, **Release 1.1** = internal V35.1, **Release V1** = internal V34. Older entries are the internal development history.
+Public releases: **Release 1.2** = internal V35.3, **Release 1.1** = internal V35.1, **Release V1** = internal V34. Older entries are the internal development history.
 
 This is a native bot mod for the Battlefield 3 dedicated server: no Venice Unleashed, and clients need nothing extra. It works with the ALP, bf4play and BF-Portable builds of `bf3_server_Final.exe`; the installer checks for that file.
 
@@ -12,11 +12,18 @@ This is a native bot mod for the Battlefield 3 dedicated server: no Venice Unlea
 
 The installer keeps your settings and adds the new ones (V31: `LockOnSeconds` and `DoorGunMeters`). `JetAreaMarginMeters` still at the old default of 350 is moved to 600; a value you changed yourself is kept. Anything it replaces is backed up to `BotMod_backup_<date>`.
 
-**Checking that it loaded:** the log `BotMod_<port>.log` shows `enhanced: AltBotMod V35.2 - New Ground`.
+**Checking that it loaded:** the log `BotMod_<port>.log` shows `enhanced: AltBotMod V35.3 - New Ground`.
 
 **Going back:** download an earlier release from the GitHub Releases page and install it, or copy its `files\server\BotModCore.dll` over `BotModCore.dll` in the server folder.
 
-## Release 1.2 (internal V35.2)
+## Release 1.2 (internal V35.3)
+
+**Rush checked on every map.** All 242 M-COMs of Rush and Squad Rush (25 levels each) were checked against the shipped saved routes, objective meshes and the navigation grids: 220 are reached by a saved route to within 3 m of the arming spot from both teams' bases, so attackers can arm and defenders can defuse. The other 22 base / M-COM pairs start where only vehicles or the navigation grid go: attackers' vehicle starts at sea, on carriers or at airfields (Operation Firestorm, Noshahr Canals, Kharg Island, Death Valley, Alborz Mountains), all walked by the grid except Kharg Island stage 3 (the deck at sea), and Damavand Peak Squad Rush stage 2 (see below). The check is now part of the release suite (`altbotmod_v353_checks.py`, report in `research/rush-mcom-audit.txt`) and fails on any new gap.
+
+**Rush bots no longer stand stuck when cut off.** A Rush bot that found no route at all to its M-COM retried every 3 seconds for the rest of the round. Now, after three failures in 20 s:
+- water on the way (a carrier deck, a pier): it goes over the side and swims, as Conquest bots already did;
+- the M-COM at least 60 m below and within 700 m (Damavand Peak Squad Rush stage 2: attackers spawn on the summit, the M-COM is 400 m down the mountain): it walks off the edge, the parachute opens on its own, and it glides down.
+Conquest keeps the water-only rule. Log lines: `fall: <bot> is cut off ... walks off the edge with its parachute`, `swim: <bot> is cut off ... goes over the side and swims`.
 
 **Capture the Flag on the objective mesh.** The four End Game maps (Operation Riverside, Nebandan Flats, Kiasar Railroad, Sabalan Pipeline) now have an objective mesh around both flag stands, so raiders and home guards walk the mesh near the stands instead of the grid. The mesh's base zones sit within 2 m of AltBotMod's own flag-stand positions. 115 objective meshes ship in total (5 more).
 
@@ -26,7 +33,7 @@ The installer keeps your settings and adds the new ones (V31: `LockOnSeconds` an
 - ask before stopping any running server from this folder,
 - download the release (its `.zip` asset if it has one, else the source ZIP; only from GitHub over HTTPS) into the temp folder and check that it is an AltBotMod package,
 - close the launcher, run that release's own installer for this server folder (as `Install-AltBotMod.bat` does: settings, routes, admins and learning kept, replaced files backed up), then open the launcher again.
-Server Control checks once when it opens (setting on the Updates tab); Command checks at most every 30 minutes while its page is open. The installed release is in `BotMod\ServerControl\AltBotMod-Release.txt`. Command is now `V35.2 / Command 1.6`: an older Command host still running is told to restart.
+Server Control checks once when it opens (setting on the Updates tab); Command checks at most every 30 minutes while its page is open. The installed release is in `BotMod\ServerControl\AltBotMod-Release.txt`. Command is now `V35.3 / Command 1.6`: an older Command host still running is told to restart.
 
 **Clearer setting names.** `SavedRoutes` (follow the saved routes) and `ObjectiveMesh` (walk the objective mesh) replace the two older route-setting names. The installer renames the old keys in `enhanced.ini` and any `enhanced_<port>.ini`, keeps their values and backs the files up first. Server Control and AltBotMod Command show the new names.
 
@@ -34,7 +41,7 @@ Server Control checks once when it opens (setting on the Updates tab); Command c
 
 **Package.** The old `rollback\` DLLs are no longer in the repository; every earlier build is on the GitHub Releases page.
 
-**Tests:** 74 offline check groups (with the new updater tests) and 174 installer checks pass, including the settings-key rename. Not played live yet, and the updater not yet run on a real Windows PC.
+**Tests:** 75 offline check groups (with the new updater and Rush checks) and 174 installer checks pass, including the settings-key rename. Not played live yet, and the updater not yet run on a real Windows PC.
 
 ## Release 1.1 (internal V35.1)
 

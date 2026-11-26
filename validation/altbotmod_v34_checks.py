@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AltBotMod V35.2 - New Ground: offline checks.
+"""AltBotMod V35.3 - New Ground: offline checks.
 
 1. The objective walking mesh (zone_nav.c): the shipped .zon files are exactly what the
    converter makes from the JSON; zone_nav.c loads all 97, routes inside every zone (ASan/UBSan), keeps one-way
@@ -268,8 +268,8 @@ def check_settings_version():
     sc = (SC / 'ServerControl-Core.ps1').read_text(); eh = (SRC / 'enhanced.h').read_text()
     assert "New-BmSetting 'ObjectiveMesh' 'Movement' 'bool' 0 1 1" in sc and "New-BmSetting 'VehicleWalkMeters' 'Vehicles' 'float' 25 6000 250" in sc
     assert "'float' 0 3000 900 'Jet area margin (m)'" in sc
-    assert '#define BM_ENHANCED_VERSION "AltBotMod V35.2 - New Ground"' in eh
-    assert 'New-BmBanner "AltBotMod V35.2"' in (SC / 'AltBotMod-ServerControl.ps1').read_text()
+    assert '#define BM_ENHANCED_VERSION "AltBotMod V35.3 - New Ground"' in eh
+    assert 'New-BmBanner "AltBotMod V35.3"' in (SC / 'AltBotMod-ServerControl.ps1').read_text()
     print('PASS: ObjectiveMesh / VehicleWalkMeters in Server Control; version V34')
 
 if __name__ == '__main__':
