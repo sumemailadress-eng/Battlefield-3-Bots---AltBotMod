@@ -95,7 +95,12 @@ def main():
                 pre = pre.replace('static int drive_reverse_tick(int i,DriveState*d,const float*p){(void)i;(void)d;(void)p;return 0;}', '').replace('static int drive_unstick_tick(int i,DriveState*d,const float*p){(void)i;(void)d;(void)p;return 0;}', '')
                 pre += (SRC/'drive_maneuvers.inc').read_text()
             driver_body = pre + (SRC/'drive_staging.inc').read_text() + function((source/'core.c').read_text(encoding='utf-8-sig'), 'drive_tick') + DRIVER_MAIN
-            bodies = {'driver': driver_body, 'traffic': traffic.pre + traffic.extra + (source/'ground_tactics_native.inc').read_text() + TRAFFIC_MAIN, 'flight': FLIGHT}
+            bodies = {'driver': driver_body, 'flight': FLIGHT}
+            if baseline: bodies['traffic'] = traffic.pre + traffic.extra + (source/'ground_tactics_native.inc').read_text() + '#define RESET_LEASES memset(g_roadLease,0,sizeof g_roadLease)\n' + TRAFFIC_MAIN
+            else:   # Release 1.2: the narrow-road leases are gone (drive_tick waits only for a real lane blocker since V27)
+                tactics = (SRC/'ground_tactics_native.inc').read_text()
+                assert 'traffic_lease' not in tactics and 'g_roadLease' not in tactics
+                print('PASS: no virtual road leases remain, so a recovering driver can never stop for one; real lane blockers are covered by driver_departure_checks')
             for name, body in bodies.items():
                 file = tmp/f'{name}-{baseline}.c';file.write_text(body);exe = file.with_suffix('')
                 command = ['gcc', '-std=c11', '-Wall', '-Wextra', '-Wno-unused-function', '-Wno-unused-variable', f'-DBASELINE={baseline}', '-I', str(SRC), str(file), str(SRC/'enhanced.c'), str(source/'air.c'), '-lm', '-o', str(exe)]

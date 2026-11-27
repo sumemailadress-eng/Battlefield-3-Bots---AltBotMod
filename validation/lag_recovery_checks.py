@@ -56,12 +56,8 @@ static int nav_snap(struct NavGrid*g,float x,float y,float z,float*out){(void)g;
 static int nav_is_water(struct NavGrid*g,float x,float y,float z){(void)g;(void)x;(void)y;(void)z;return 0;}
 static struct {int target,heldInteract,goalReady,candidate,routePending,goalRole,snipe;unsigned plannedAt,interactAt,retryAt,revision,guardUntil,operatorAt,closerUntil,approachAt;float goal[3];char *soldier;} g_modeBot[MAX_BOTS];static int g_crateEvents;static int indoor_spot(int i,const float*a,float r,float*o){(void)i;(void)a;(void)r;(void)o;return 0;}
 static enum BMMode g_mode=BM_MODE_TDM;static int g_rushStage=1;static int mode_ctf_goal(int i,const float*me,int team){(void)i;(void)me;(void)team;return 0;}   /* AltBotMod V15 */
-'''+re.search(r'typedef struct FlagRouteRequest.*?static FlagRouteRequest g_flagRoute\[MAX_BOTS\];',core,re.S)[0]+'\n'+function(core,'overflow_objective')+'\n'+function(core,'plan_flag_path')+'\n'+function(core,'plan_objective_route')+'\n'+function(core,'go_towards')+'\n'+function((SRC/'modes_native.inc').read_text(),'rush_target')+'\n'+function((SRC/'modes_native.inc').read_text(),'mode_goal_clear')+'\n'+function((SRC/'modes_native.inc').read_text(),'mode_brain_tick')+r'''
+'''+re.search(r'typedef struct FlagRouteRequest.*?static FlagRouteRequest g_flagRoute\[MAX_BOTS\];',core,re.S)[0]+'\n'+function(core,'plan_flag_path')+'\n'+function(core,'plan_objective_route')+'\n'+function(core,'go_towards')+'\n'+function((SRC/'modes_native.inc').read_text(),'rush_target')+'\n'+function((SRC/'modes_native.inc').read_text(),'mode_goal_clear')+'\n'+function((SRC/'modes_native.inc').read_text(),'mode_brain_tick')+r'''
 int main(void){
- float pos[3]={0};assert(overflow_objective(0,1,pos)==1);
- pressure[1]=20;for(int i=0;i<200;i++)assert(overflow_objective(0,1,pos)==1); // no self-pressure flip every tick
- owners[1]=1;assert(overflow_objective(0,1,pos)==2); // capture advances the assignment
- brains[0].avoidUntil=100;brains[0].avoidFlag=2;owners[0]=2;assert(overflow_objective(0,1,pos)==0);
  char body[4],replacement[4];
  assert(!plan_flag_path(0,body,1,20,0,30) && g_flagRoute[0].pending);
  assert(!plan_flag_path(0,body,1,25,0,34) && seen[0]==20 && seen[2]==30); // random sector offsets cannot restart a queued search
@@ -78,7 +74,7 @@ int main(void){
  planResult=2;go_towards(0,(char*)feet,23,0,33);assert(navs[0].mode==3 && seen[0]==20); // moving human does not restart the pending task route
  H->frame=100;planResult=0;mode_brain_tick(0,(char*)feet);assert(g_modeBot[0].plannedAt==103 && navs[0].mode==3);
  H->frame=103;planResult=2;mode_brain_tick(0,(char*)feet);assert(g_modeBot[0].plannedAt==253 && navs[0].mode==3); // TDM polls unfinished work promptly
- puts("PASS: 200 unchanged objective decisions; capture/avoid changes; queued flag/body identity; alternate floors advance after real failures");return 0;
+ puts("PASS: queued flag/body identity; alternate floors advance after real failures");return 0;
 }
 '''
 FOLLOW=r'''

@@ -161,12 +161,12 @@ def main():
  # Code coverage audit: each indexed array must compact exactly once; pointer-keyed queues stay keyed by pointers.
  # AltBotMod V10: every include and header (V9's combat_profile_native.inc tables were outside the audit and uncompacted)
  expanded=s+'\n'+'\n'.join(p.read_text() for p in sorted(SRC.glob('*.inc'))+sorted(SRC.glob('*.h')))
- arrays=set(re.findall(r'\b(g_\w+)\[MAX_BOTS\]',expanded));pointer_keys={'g_removeQueue','g_removeSince','g_readdName','g_readdTeam','g_squadAsked','g_squadAskedAt'}
+ arrays=set(re.findall(r'\b(g_\w+)\[MAX_BOTS\]',expanded));pointer_keys={'g_removeQueue','g_removeSince','g_squadAsked','g_squadAskedAt'}
  shifting=re.findall(r'SHIFT\((g_\w+)\)',function(s,'bot_forget'));forgetting=re.findall(r'FORGET\((g_\w+)\)',function(s,'enhanced_forget'))
  assert not set(shifting)&set(forgetting), 'Double compaction'
  assert arrays-pointer_keys==set(shifting)|set(forgetting),(arrays-pointer_keys)-(set(shifting)|set(forgetting))
  assert len(forgetting)==len(set(forgetting))
- assert 'kill_bot' not in function(s,'hq_probe_one')
+ assert 'hq_probe_one' not in s and 'hq_probe_tick' not in s   # (Release 1.2 tidy: the disabled spawn-probe stub is gone - nothing probes spawns)
  assert 'if (0)' in function(s,'cmd_spawn')
  print('PASS: all',len(arrays-pointer_keys),'indexed bot arrays compact once; startup spawn probes disabled')
 if __name__=='__main__':main()

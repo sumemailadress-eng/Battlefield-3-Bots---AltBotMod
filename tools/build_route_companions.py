@@ -81,6 +81,16 @@ class Grid:
                     if abs(b - y) <= v and d <= h * h and (best is None or d < best[0]): best = (d, ref)
         return best
     def near(self, x, y, z, h, v): return self.nearest(x, y, z, h, v) is not None
+    def nearest_point(self, x, y, z, h, v):   # -> (distance, (x, y, z), ref) or None
+        cx, cz = int(math.floor(x / self.cell)), int(math.floor(z / self.cell)); r = int(math.ceil(h / self.cell)); best = None
+        for dx in range(-r, r + 1):
+            for dz in range(-r, r + 1):
+                for (a, b, c, ref) in self.c.get((cx + dx, cz + dz), ()):
+                    d = math.hypot(a - x, c - z)
+                    if abs(b - y) <= v and d <= h and (best is None or d < best[0]): best = (d, (a, b, c), ref)
+        return best
+
+UNJOINED = []   # connector paths joined to nothing: {key, path, ends: [[x,y,z, nearest network point or None]]} (--unjoined)
 
 def infantry_count(paths, veh): return sum(len(v) for k, v in paths.items() if k not in veh)
 
@@ -165,7 +175,10 @@ def build(tdir):
                     for q in (0, len(pts) - 1):
                         hit = have.nearest(*pts[q][1:4], CONNECT_H, CONNECT_V)
                         if hit: ends[q] = hit[1]
-                    if not ends: continue
+                    if not ends:
+                        near = [have.nearest_point(*pts[q][1:4], 80.0, 12.0) for q in (0, len(pts) - 1)]
+                        UNJOINED.append({'key': key, 'path': k, 'ends': [[*pts[q][1:4], n and [round(n[0], 1), *n[1]]] for q, n in zip((0, len(pts) - 1), near)]})
+                        continue
                     newp = nxt; nxt += 1; pieces += 1; connected += 1
                     for q, (pt, x, y, z, inp, data) in enumerate(pts):
                         d = '{"LinkMode":0,"Links":[[%d,%d]]}' % ends[q] if q in ends else ''
@@ -186,6 +199,7 @@ def build(tdir):
 if __name__ == '__main__':
     rep = build(sys.argv[1])
     if '--report' in sys.argv: json.dump(rep, open(sys.argv[sys.argv.index('--report') + 1], 'w'), indent=1)
+    if '--unjoined' in sys.argv: json.dump(UNJOINED, open(sys.argv[sys.argv.index('--unjoined') + 1], 'w'), indent=1)
     none = [k for k, v in rep.items() if not v['primary']]
     print(f'{len(rep)} map/mode combinations; {sum(1 for v in rep.values() if v["primary"] and v["exact"])} with their own file, '
           f'{sum(1 for v in rep.values() if v["primary"] and not v["exact"])} borrowing a same-level file, {len(none)} without any: {none}')

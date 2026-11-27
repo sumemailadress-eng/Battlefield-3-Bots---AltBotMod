@@ -45,6 +45,12 @@ Server Control checks once when it opens (setting on the Updates tab); Command c
 
 **Cleaner log and source wording.** Log lines now say "saved route" / "saved road" / "objective mesh" throughout (for example `trace: %s takes a saved route to flag ...`, `zone: objective mesh off (ObjectiveMesh=0)`).
 
+**Capture the Flag on Operation Riverside: one more route piece.** A recorded CTF piece whose end stopped 109 m short of the routes is now joined to them along a path the server's own saved walking map shows can be walked (no detour, a waypoint every ~2.5 m). The other unjoined CTF pieces (Operation Riverside 2, Nebandan Flats 3) lie where no saved walking map reaches yet, so they stay out; Kiasar Railroad's CTF pieces were already ground the routes cover. New tool: `tools/grid_join.py`.
+
+**Tidy-up.** The 13 unused functions and variables the compiler flagged are removed, with the helpers only they used - among them the old narrow-road "lease" traffic code that the driver stopped using in V27 (vehicles wait only for a real vehicle in their lane). The DLL now builds with no compiler warnings, so a new warning stands out.
+
+**Lost regression tests restored.** The Test12, Test13 and Test15 reference sources (`rollback\Test*\src`) and `research/generate_profiles.py` are back, so the four old-against-new checks run again instead of being skipped.
+
 **Package.** The old `rollback\` DLLs are no longer in the repository; every earlier build is on the GitHub Releases page.
 
 **Tests:** 76 offline check groups (with the new updater, Rush, drop and sight checks) and 174 installer checks pass, including the settings-key rename. Not played live yet, and the updater not yet run on a real Windows PC.

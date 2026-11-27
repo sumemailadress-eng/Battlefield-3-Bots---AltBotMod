@@ -587,18 +587,11 @@ typedef struct KitStore {
     int nWeapons;
 } KitStore;
 
-static KitStore **kit_slots(void) { return (KitStore **)H->reserved; }   // [0] unused, [1] team 1, [2] team 2
+// (H->reserved +0..+12 once held per-team KitStore pointers; the copied-kit path is gone and nothing reads them now)
 static unsigned long long *kitted_mask(void) { return (unsigned long long *)(H->reserved + 2560); } // bit i = bot i has received a kit
 static float *bot_aim(int i) { return (float *)(H->reserved + 1024) + i * 2; }  // yaw, pitch (radians) per bot (+1024..+1536)
 static int *aim_mode(void) { return (int *)(H->reserved + 20); }               // 0 = leave aim fields alone, 1 = write them
 
-static KitStore *team_kit(int team, int create)
-{
-    KitStore **slots = kit_slots();
-    if (team != 1 && team != 2) return NULL;
-    if (!slots[team] && create) slots[team] = calloc(1, sizeof(KitStore));
-    return slots[team];
-}
 
 static void *copy_fb_array(void *elems)
 {
@@ -3023,8 +3016,10 @@ static float dist2(const float *a,const float *b);
 static int flag_pressure(int team,int f,int except)
 {
     const float *at=mode_is_cq()?flag_pos(f):objective_pos(f);   // V16: an M-COM in Rush (V15 read a Conquest flag there and crashed)
-    int count=0;for(int j=0;j<H->botCount;j++)if(j!=except&&player_team(H->bots[j])==team&&*(char **)(H->bots[j]+OFF_PLAYER_SOLDIER)){
-        if(bot_brain(j)->targetFlag==f||(at&&dist2((float *)(*(char **)(H->bots[j]+OFF_PLAYER_SOLDIER)+OFF_SOLDIER_POSITION),at)<35*35))count++;}return count;
+    int count=0;
+    for(int j=0;j<H->botCount;j++)if(j!=except&&player_team(H->bots[j])==team&&*(char **)(H->bots[j]+OFF_PLAYER_SOLDIER)){
+        if(bot_brain(j)->targetFlag==f||(at&&dist2((float *)(*(char **)(H->bots[j]+OFF_PLAYER_SOLDIER)+OFF_SOLDIER_POSITION),at)<35*35))count++;}
+    return count;
 }
 static int pick_flag(int team, const float *from, int avoid)
 {
@@ -3043,7 +3038,6 @@ static int pick_flag(int team, const float *from, int avoid)
 // second closest (or the only one left). Re-chosen when the flag falls to the team or every 30 s.
 #define SQUAD_OBJECTIVE_REFRESH  (30 * 30)
 static int g_squadTarget[3][33];
-static unsigned g_squadTargetAt[3][33];
 static int player_squad(char *pl);
 
 // Position of a bot-led squad among its team's bot-led squads (1 = lowest squad id), 0 if the squad is not bot-led.
@@ -3189,18 +3183,6 @@ static int plan_flag_path(int i,char *soldier,int flag,float x,float y,float z)
     int n=plan_path(i,soldier,r->goal[0],r->goal[1],r->goal[2]);
     r->pending=!n && g_lastPlanDeferred;
     return n;
-}
-static int overflow_objective(int i,int team,const float *pos)
-{
-    BotBrain *b=bot_brain(i);int f=g_overflowFlag[i]-1;
-    if(f>=0 && f<g_flagCount && flag_owner(f)!=team && !(b->avoidUntil && f==b->avoidFlag))return f;
-    int best=-1;float score=1e30f;
-    for(f=0;f<g_flagCount;f++) {
-        if(flag_owner(f)==team || (b->avoidUntil && f==b->avoidFlag))continue;
-        float d=sqrtf(dist2(pos,flag_pos(f)))+flag_pressure(team,f,i)*150.0f;
-        if(d<score){score=d;best=f;}
-    }
-    g_overflowFlag[i]=best+1;return best;
 }
 static void kill_bot(char *player);
 // exclude >= 0: a recovery order. That flag is skipped (unless it is the only
@@ -6375,7 +6357,6 @@ static void order_reaction(char *sender, int type, char *target)
         }
         if (best < 0) {
             if (fallback < 0 || botCall) return;   // (V11: bots asking each other do not fill the radio with "Negative")
-            BotBrain *b = bot_brain(fallback);
             bot_log("brain: %s has no %s for %s", (char *)H->bots[fallback] + OFF_PLAYER_ONLINE_NAME, what, who);
             bot_say_later(fallback, ORDER_NEGATIVE, SAY_DELAY_FRAMES);
             bot_say_later(fallback, ORDER_SORRY, SAY_DELAY_FRAMES + 3 * 30);
@@ -6613,14 +6594,6 @@ static DWORD WINAPI comp_worker(LPVOID unused)
         }
     }
     return 0;
-}
-static char *soldier_hit_body(char *soldier)
-{
-    CompCache *c = &g_compCache[g_compCur];
-    for (int k = 0; k < c->bcount; k++)
-        if (c->bodySoldier[k] == soldier && !IsBadReadPtr(c->body[k], 0x34) && *(unsigned *)c->body[k] == ADDR_HITBODY_VTABLE &&
-            *(char **)(c->body[k] + 0x30) == soldier) return c->body[k];
-    return NULL;
 }
 
 // ---- Supply packs (ammo boxes / medkits): a bot passing within 8 m of a friendly one it needs walks onto it and
@@ -7392,7 +7365,6 @@ void __attribute__((thiscall)) hook_vehicle_on_damage(void *veh, void *a1, void 
 #define ADDR_PROJECTILE_PROCESS_HIT 0x00e72040
 static const unsigned char kProcessHitPrologue[6] = {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF0};   // push ebp; mov ebp,esp; and esp,-16
 static char *g_fightTarget[MAX_BOTS];
-static char *soldier_hit_body(char *soldier);
 static int solid_between(const float *from, const float *to, float *hitOut);
 
 
@@ -8991,7 +8963,6 @@ __declspec(dllexport) void botmod_command(char *line)
         // 4 bots per team named by role; creates whichever are missing.
         static const char *roles[4] = {"Medic", "Engineer", "Support", "Recon"};
         static const char *tag[3] = {"", "US", "RU"};
-        char *pm = player_manager();
         for (int team = 1; team <= 2; team++) {
             for (int r = 0; r < 4; r++) {
                 char name[32];
@@ -9404,8 +9375,7 @@ __declspec(dllexport) void botmod_command(char *line)
 }
 
 // Bots whose ServerPlayer was destroyed (level change) are dropped and re-added once the new level is ready.
-static char g_readdName[MAX_BOTS][32];
-static int g_readdTeam[MAX_BOTS], g_readdCount;
+static int g_readdCount;
 
 static char *g_squadAsked[MAX_BOTS];
 static unsigned g_squadAskedAt[MAX_BOTS];
@@ -10395,10 +10365,6 @@ static const char *hq_spot_problem(int team, const float *sp)
     for (int f = 0; f < g_flagCount; f++) if (flag_owner(f) != team && dist2(flag_pos(f), sp) < 150.0f * 150.0f) return "inside the fighting";
     return NULL;
 }
-static void hq_probe_one(HqProbe *q);
-static void hq_probe_tick(void) { for (int k = 0; k < MAX_HQ_PROBES; k++) hq_probe_one(&g_hqProbes[k]); }
-static void hq_probe_one(HqProbe *q)
-{ (void)q; /* Disabled: spawn probing killed new soldiers and reused their player ghosts. */ }
 
 // ---- HQ memory: an HQ learned on a map (from a player's deploy or a probe) is saved with its position
 // (BotMod_hq_<level>.txt: "team x y z") and picked straight away at the start of every later round - the spawn point
@@ -12273,7 +12239,7 @@ static char *g_ticketCounter[3];
 static float g_ticketsSet[3];                  // value after BotMod's last change: any other change is the game's
 static unsigned g_gameTicketsAt[3];            // frame the game last changed a team's tickets
 static int g_ticketsOn, g_roundEnded;
-static unsigned g_zeroAt, g_ticketsLookAt, g_ticketsFoundAt, g_roundEndedAt;
+static unsigned g_zeroAt, g_ticketsFoundAt, g_roundEndedAt;
 
 static int g_ticketsTries;
 static char *g_lastSoldierOf[64];
@@ -12804,7 +12770,7 @@ static void enhanced_level_reset(void)
     memset(g_activity,0,sizeof g_activity);g_activityProbeFrame=g_activityRetireAt=0;
     g_navVehicleCoverageEpoch=-1;
     memset(g_fleetRouteFailure,0,sizeof g_fleetRouteFailure);
-    memset(g_roadLease,0,sizeof g_roadLease);g_tacticProbeFrame=0;g_tacticProbes=0;
+    g_tacticProbeFrame=0;g_tacticProbes=0;
     mode_reset();memset(g_hqPos,0,sizeof g_hqPos);memset(g_hqCpPos,0,sizeof g_hqCpPos);memset(g_hqCpKnown,0,sizeof g_hqCpKnown);
     // Clear weak pointers instead of calling into entities being torn down.
     memset(g_drive, 0, sizeof g_drive); memset(g_driveCooldown, 0, sizeof g_driveCooldown);

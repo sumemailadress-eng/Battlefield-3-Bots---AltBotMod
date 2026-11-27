@@ -293,9 +293,6 @@ static void fleet_nearby_opportunity(int i)
     if(team<1 || team>2)return;
     int air,jets,ground,total;fleet_counts(team,&air,&jets,&ground,&total);
     if(air+ground>=fleet_capacity(total))return;
-    int queued=0;for(int j=0;j<H->botCount;j++)if(j!=i && player_team(H->bots[j])==team &&
-        g_fleet[j].vehicle && H->frame<g_fleet[j].until && !g_drive[j].phase && !g_air[j].phase)queued++;
-    
     float nearest=40*40;int role=FLEET_GROUND;
     for(int k=0;k<n;k++){
         char *v=vehicles[k];if(strcmp(fleet_reason(v,team),"available") || fleet_claimed(v,i) ||
