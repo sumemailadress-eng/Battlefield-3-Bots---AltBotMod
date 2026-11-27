@@ -124,6 +124,12 @@ The features are grouped by area. Each one lists what the bots do and any settin
 - Infantry and vehicles try a saved route before the grid. A bot that cannot join a route waits for the next tick and tries again. A failed join is not retried from the same spot for 10 s, which also saves server time.
 - Recorded vehicle routes hold up to 256 points, so long routes are not cut into stop-go legs.
 
+**Walking maps (navigation grids)**
+- Away from the saved routes and meshes, bots use a walking map of the level. The server maps the play area during the first round on each map/mode and saves it as `BotMod_nav_<Level>_<Mode>.bin` in the server folder; later rounds load it at once.
+- A mode played for the first time borrows the walking map of another mode on the same level and maps only what is missing, so that first round is slower in the new areas.
+- The package ships walking maps in `files\server`; the installer adds them and never replaces one your server already made.
+- Known first-round gaps: Squad Rush on Alborz Mountains (M-COM 1) and Kiasar Railroad (both M-COMs) has no saved route near the M-COM yet, so bots rely on the walking map there until the server has played that mode once.
+
 **Learning from stuck spots** (see [Learning files](#learning-files-and-data-folders))
 - Each place a bot gets stuck is recorded, together with whether it got through afterwards and whether a jump did it.
 - Spots bots get through are never blocked again. Spots nobody gets through after 3 tries are removed from the walking grid when the map loads.

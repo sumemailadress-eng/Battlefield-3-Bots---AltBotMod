@@ -1,0 +1,9 @@
+{
+ "note": "Rebuilt 2026-11-12 from the V35.1 source (the original file was lost with a workspace reset); these functions are unchanged since V35.1.",
+ "functions": {
+  "stuck_jump": "9ceffe86d171c730b7eab10142f9252a35f91540d7f95498540132b488e621fc",
+  "try_cut_fence": "49790996b881b08ea13f476ab5ae84334b8c34a80f02ac0de5d09dff4f0ed961",
+  "reroute_from_here": "13f5a03a77b7c0d4871ef816f71a5e45b6b8b7076e26d2e56adfc8e4e969d335",
+  "steer_bot": "8961f25189febc1a7e598fb4d5fe407ac790efc422d535ef4a4578f9244c61d0"
+ }
+}
