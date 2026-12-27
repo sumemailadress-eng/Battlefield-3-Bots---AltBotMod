@@ -8,9 +8,14 @@
 #define ZONE_JOIN_H         9.0f   // the bot walks at most this far straight to the mesh
 #define ZONE_GOAL_H        10.0f
 #define ZONE_STUCK_PENALTY 50.0f   //
+// Release 1.3: where no saved route reaches (zone_plan's second try, after trace_plan), the mesh is walked from further out:
+// a bot this far beyond an objective zone's radius, or anywhere in an open mesh's area (the shared meshes of 3.7 cover the
+// ground between the objectives too), for a target at most ZONE_OPEN_REACH away.
+#define ZONE_FAR_EXTRA    150.0f
+#define ZONE_OPEN_REACH   600.0f
 static ZoneNet g_zone;
 static char g_zoneKey[64];
-static unsigned g_zoneRoutes, g_zoneNoWay, g_zoneStuck, g_zoneClosed, g_zoneLogged;
+static unsigned g_zoneRoutes, g_zoneNoWay, g_zoneStuck, g_zoneClosed, g_zoneLogged, g_zoneFar;
 static unsigned g_zonePathAt[MAX_BOTS];   // the bot's route came from the mesh (frame), 0: not (declared in core.c)
 static int zone_try(const char *key)
 {
@@ -20,10 +25,10 @@ static int zone_try(const char *key)
     snprintf(path, sizeof path, "%s\\BotMod_traces\\navzones\\%s.zon", dir, key);
     double t = perf_now();
     if (!zn_load(&g_zone, path)) return 0;
-    int mcom = 0, cap = 0, base = 0;
-    for (int k = 0; k < g_zone.nz; k++) { if (g_zone.zones[k].kind == ZN_KIND_MCOM) mcom++; else if (g_zone.zones[k].kind == ZN_KIND_CAPTURE) cap++; else base++; }
-    bot_log("zone: objective mesh %s: %d points, %d connections, %d zones (%d capture points, %d M-COMs, %d bases) in %.0f ms",
-            path, g_zone.np, g_zone.ne, g_zone.nz, cap, mcom, base, perf_now() - t);
+    int mcom = 0, cap = 0, base = 0, area = 0;
+    for (int k = 0; k < g_zone.nz; k++) { int kd = g_zone.zones[k].kind; if (kd == ZN_KIND_MCOM) mcom++; else if (kd == ZN_KIND_CAPTURE) cap++; else if (kd == ZN_KIND_AREA) area++; else base++; }
+    bot_log("zone: objective mesh %s: %d points, %d connections, %d zones (%d capture points, %d M-COMs, %d bases%s) in %.0f ms",
+            path, g_zone.np, g_zone.ne, g_zone.nz, cap, mcom, base, area ? ", open mesh" : "", perf_now() - t);
     return 1;
 }
 static void zone_level_load(void)
@@ -62,15 +67,20 @@ static void zone_note_death(int team, const float *pos)
 }
 // A route over the mesh when the target lies in an objective's zone and the bot is near it. Returns the route's point
 // count (0: not here - the caller plans as before).
-static int zone_plan(int i, char *soldier, float tx, float ty, float tz)
+// wide (Release 1.3): the second try, after no saved route reached the target - see ZONE_FAR_EXTRA.
+static int zone_plan(int i, char *soldier, float tx, float ty, float tz, int wide)
 {
     if (!g_zone.np || !g_enhanced.objectiveMesh || isnan(ty)) return 0;
     float *pos = (float *)(soldier + OFF_SOLDIER_POSITION), to[3] = {tx, ty, tz};
     int zi = zn_zone_near(&g_zone, to, 0, 400.0f);
-    if (zi < 0) return 0;
-    const ZnZone *zn = &g_zone.zones[zi];
-    float rz = zn->radius > 5 ? zn->radius : 20.0f;
-    if (dist2(to, zn->c) > (rz + ZONE_NEAR_EXTRA) * (rz + ZONE_NEAR_EXTRA) || dist2(pos, zn->c) > (rz + ZONE_BOT_EXTRA) * (rz + ZONE_BOT_EXTRA)) return 0;
+    const ZnZone *zn = zi >= 0 ? &g_zone.zones[zi] : NULL;
+    float rz = zn && zn->radius > 5 ? zn->radius : 20.0f, botExtra = wide ? ZONE_FAR_EXTRA : ZONE_BOT_EXTRA;
+    int inZone = zn && dist2(to, zn->c) <= (rz + ZONE_NEAR_EXTRA) * (rz + ZONE_NEAR_EXTRA) && dist2(pos, zn->c) <= (rz + botExtra) * (rz + botExtra);
+    if (!inZone) {   // an open mesh: anywhere in its area, not too far
+        int ar = wide ? zn_area_at(&g_zone, to) : -1;
+        if (ar < 0 || zn_area_at(&g_zone, pos) != ar || dist2(pos, to) > ZONE_OPEN_REACH * ZONE_OPEN_REACH) return 0;
+        zn = &g_zone.zones[ar];
+    }
     if (!plan_budget_left()) { g_lastPlanDeferred = 1; return 0; }
     int a = zn_closest(&g_zone, pos, ZONE_JOIN_H, 2.5f), b = zn_closest(&g_zone, to, ZONE_GOAL_H, 3.5f);
     if (a < 0 || b < 0 || g_zone.pts[a].part != g_zone.pts[b].part) return 0;
@@ -103,7 +113,7 @@ static int zone_plan(int i, char *soldier, float tx, float ty, float tz)
     p->goalX = tx; p->goalY = ty; p->goalZ = tz;
     p->lastX = pos[0]; p->lastZ = pos[2]; p->lastProgressFrame = H->frame;
     g_zonePathAt[i] = H->frame ? H->frame : 1;
-    g_zoneRoutes++; g_pathPlans++;
+    g_zoneRoutes++; g_pathPlans++; if (wide) g_zoneFar++;
     if (g_zoneLogged < 20 || g_zoneRoutes % 100 == 0) {
         g_zoneLogged++;
         bot_log("zone: %s walks the objective mesh of %s to (%.0f, %.0f) (%d points, %.0f m%s; %u mesh routes so far)", H->bots[i] + OFF_PLAYER_ONLINE_NAME,
@@ -135,5 +145,5 @@ static int zone_guard_point(const float *mcom, unsigned seed, float *out)
 }
 static void zone_stats(void)
 {
-    if (g_zone.np) bot_log("zone: %u mesh routes, %u without a way on the mesh, %u stuck reports, %u connections closed, %u deaths weighed (%s)", g_zoneRoutes, g_zoneNoWay, g_zoneStuck, g_zoneClosed, g_zoneDeaths, g_zone.name);
+    if (g_zone.np) bot_log("zone: %u mesh routes (%u where no saved route reached), %u without a way on the mesh, %u stuck reports, %u connections closed, %u deaths weighed (%s)", g_zoneRoutes, g_zoneFar, g_zoneNoWay, g_zoneStuck, g_zoneClosed, g_zoneDeaths, g_zone.name);
 }

@@ -18,6 +18,8 @@ Usage: python3 research/generate_sr_mesh_profiles.py <navzones folder> [--write]
 import json, math, re, sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'validation' / 'tools'))
+from navzones_convert import load as mesh_load   # Release 1.3: version-3 meshes are sections of the level's shared mesh
 INC = ROOT / 'files/BotMod/src/mode_profiles.inc'
 LEVELS = ['MP_012', 'MP_013', 'MP_018', 'XP1_001', 'XP1_002', 'XP1_003', 'XP1_004', 'XP3_Alborz', 'XP4_FD', 'XP4_Parl', 'XP5_001', 'XP5_003']
 MARK = '// AltBotMod V35: Squad Rush from the objective meshes (research/generate_sr_mesh_profiles.py)'
@@ -107,7 +109,7 @@ if __name__ == '__main__':
     recs, report = [], []; rush = rush_table()
     for level in LEVELS:
         assert '{"%s","SquadRush0"' % level not in text, level
-        r, matched = profile(json.loads((src / ('%s_SquadRush0.json' % level)).read_text()), rush.get(level, []))
+        r, matched = profile(mesh_load(src / ('%s_SquadRush0.json' % level)), rush.get(level, []))
         recs.append(record(level, r)); report.append('%s: %d of 2 M-COMs with a recorded arming spot' % (level, matched))
     print('\n'.join(report)); print('%d Squad Rush layouts, %d M-COMs with a recorded spot' % (len(recs), sum(int(x.split(': ')[1][0]) for x in report)))
     if write:

@@ -1,6 +1,6 @@
 # AltBotMod changelog
 
-Public releases: **Release 1.2** = internal V35.4, **Release 1.1** = internal V35.1, **Release V1** = internal V34. Older entries are the internal development history.
+Public releases: **Release 1.3** = internal V35.5, **Release 1.2** = internal V35.4, **Release 1.1** = internal V35.1, **Release V1** = internal V34. Older entries are the internal development history.
 
 This is a native bot mod for the Battlefield 3 dedicated server: no Venice Unleashed, and clients need nothing extra. It works with the ALP, bf4play and BF-Portable builds of `bf3_server_Final.exe`; the installer checks for that file.
 
@@ -15,6 +15,22 @@ The installer keeps your settings and adds the new ones (V31: `LockOnSeconds` an
 **Checking that it loaded:** the log `BotMod_<port>.log` shows `enhanced: AltBotMod V35.4 - New Ground`.
 
 **Going back:** download an earlier release from the GitHub Releases page and install it, or copy its `files\server\BotModCore.dll` over `BotModCore.dll` in the server folder.
+
+## Release 1.3 (internal V35.5)
+
+Adapted from the reference dev bots' December work.
+
+**New objective meshes.** All 115 meshes are rebuilt from the reference's version-3 meshes. In that format each mode's file is a section of one mesh the level's modes share. The converter (`validation/tools/navzones_convert.py`) now expands a section from its level's shared mesh and refuses a section built for a different version of it. Upper floors, ladder platforms and ship decks are back in the Rush meshes. 27 meshes are open meshes that cover the ground between the objectives: Capture the Flag on all four End Game maps, Rush on most levels and Conquest Large on many. The .zon files record an open mesh's area as zone kind 4, which never counts as an objective. Deathmatch arenas (no objective zones) are still left out.
+
+**The mesh where no saved route reaches.** The planner tries the objective mesh, then the saved routes, then the walking map. Release 1.3 adds a second mesh try after the saved routes: a bot up to 150 m beyond an objective's zone, or anywhere on an open mesh for a target within 600 m, walks the mesh. Effect on the shipped files: all 30 route-piece ends on the four Capture the Flag maps, including those of the 5 route pieces the walking maps never reached on Operation Riverside and Nebandan Flats, lie on one connected open mesh with both flag stands. Kiasar Railroad Squad Rush M-COM 1 was a single isolated point in the old mesh; now it shares a mesh piece with the spawns beside it. Alborz Mountains Squad Rush M-COM 1 is still cut off from the attackers' spawns on the mesh. The server log counts these routes: `zone: ... mesh routes (N where no saved route reached)`.
+
+**M-COM guard areas trimmed.** An M-COM's zone is a circle, so it also took points that lead to the M-COM only the long way round: another floor, a dead end between crates, stairs behind a closed door. Guards sent there blocked each other on the way out. The converter keeps the biggest connected piece that reaches the M-COM's floor, and of it the points the mesh leads to the M-COM within twice their distance (at least 20 m). It left out 1,863 points across the Rush and Squad Rush meshes.
+
+**Rush: the defenders split.** Once one M-COM of the stage is destroyed, every other defender picks guard posts at the destroyed M-COM's ground, and the rest guard the M-COM that is left. Before, all of them crowded the last one. When that M-COM is armed, the holders are sent straight back to disarm it.
+
+**Not taken.** The reference's Capture the Flag escort, standoff and spawn-on-mate changes rely on tracking where each flag is, which AltBotMod doesn't do yet. Its last-ticket fix and driver/repair changes concern its own spawner and vehicle code. The aim and helicopter tuning has no direct counterpart here.
+
+**Tests:** new group `altbotmod_r13_checks.py`: the version-3 expansion and the M-COM trimming on synthetic data, zone kind 4, every shipped mesh loads, the Capture the Flag and Kiasar checks on the shipped files, and the planner order. The DLL builds with no warnings.
 
 ## Release 1.2 (internal V35.4)
 

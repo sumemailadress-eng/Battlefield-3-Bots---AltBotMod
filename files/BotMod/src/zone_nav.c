@@ -192,11 +192,22 @@ int zn_zone_near(const ZoneNet *z, const float *pos, int kind, float maxDist)
     if (!z || !pos) return -1;
     int best = -1; float bestD = maxDist * maxDist;
     for (int k = 0; k < z->nz; k++) {
-        if (kind && z->zones[k].kind != kind) continue;
+        if (kind ? z->zones[k].kind != kind : z->zones[k].kind == ZN_KIND_AREA) continue;
         float dx = z->zones[k].c[0] - pos[0], dz = z->zones[k].c[2] - pos[2], d = dx * dx + dz * dz;
         if (d <= bestD) { bestD = d; best = k; }
     }
     return best;
+}
+
+int zn_area_at(const ZoneNet *z, const float *pos)
+{
+    if (!z || !pos) return -1;
+    for (int k = 0; k < z->nz; k++) {
+        if (z->zones[k].kind != ZN_KIND_AREA) continue;
+        float dx = z->zones[k].c[0] - pos[0], dz = z->zones[k].c[2] - pos[2], r = z->zones[k].radius;
+        if (dx * dx + dz * dz <= r * r) return k;
+    }
+    return -1;
 }
 
 int zn_zone_point(const ZoneNet *z, int zone, unsigned seed)

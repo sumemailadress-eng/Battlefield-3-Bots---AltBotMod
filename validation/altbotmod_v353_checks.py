@@ -68,10 +68,10 @@ def check_escape():
     print('PASS: a Rush bot with no route 3 times in 20 s swims (water on the way) or walks off the edge with its chute (the M-COM 60+ m below); Conquest keeps water only')
 
 def check_version():
-    assert '#define BM_ENHANCED_VERSION "AltBotMod V35.4 - New Ground"' in (SRC / 'enhanced.h').read_text()
-    assert 'New-BmBanner "AltBotMod V35.4"' in (SC / 'AltBotMod-ServerControl.ps1').read_text()
-    assert 'build=V35.4 - New Ground' in (SC / 'AltBotMod-Release.txt').read_text()
-    print('PASS: version V35.4 (Release 1.2)')
+    assert '#define BM_ENHANCED_VERSION "AltBotMod V35.5 - Open Ground"' in (SRC / 'enhanced.h').read_text()
+    assert 'New-BmBanner "AltBotMod V35.5"' in (SC / 'AltBotMod-ServerControl.ps1').read_text()
+    assert 'build=V35.5 - Open Ground' in (SC / 'AltBotMod-Release.txt').read_text()
+    print('PASS: version V35.5 (Release 1.3)')
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('--cc', default=os.environ.get('CC', 'gcc')); ap.add_argument('--sanitize', action='store_true'); args = ap.parse_args()

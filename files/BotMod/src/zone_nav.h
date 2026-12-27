@@ -10,13 +10,15 @@
 //                                   (corners lie between a and b in the a->b direction; oneway 1 only a->b, -1 only b->a;
 //                                    jumpmask: bit k = the recording soldier jumped at corner k)
 //   Z <zones>                       then per zone:   kind radius cx cy cz inside name, and on the next line its points
-//                                   (kind 1 capture point, 2 M-COM, 3 base)
+//                                   (kind 1 capture point, 2 M-COM, 3 base; Release 1.3: 4 the area an open mesh covers -
+//                                    the ground between the objectives too - with no points listed)
 // Pure C, no engine dependency: compiled into BotModCore.dll and into the offline tests.
 #pragma once
 
 #define ZN_KIND_CAPTURE 1
 #define ZN_KIND_MCOM    2
 #define ZN_KIND_BASE    3
+#define ZN_KIND_AREA    4
 #define ZN_PT_ZONE      1u
 #define ZN_PT_INDOOR    2u
 #define ZN_PT_CROUCH    4u
@@ -45,8 +47,10 @@ void zn_free(ZoneNet *z);
 // The mesh point closest to pos within maxH metres across and maxV up / down (-1: none). sameFloor prefers points within
 // 1.5 m of the height first.
 int  zn_closest(const ZoneNet *z, const float *pos, float maxH, float maxV);
-// The zone of this kind (0: any) whose centre is closest to pos and within maxDist of it (-1: none).
+// The zone of this kind (0: any objective - capture point, M-COM or base, never an open mesh's area) whose centre is closest to pos and within maxDist of it (-1: none).
 int  zn_zone_near(const ZoneNet *z, const float *pos, int kind, float maxDist);
+// Release 1.3: the open mesh's area that holds pos (within its radius), -1: none (a mesh round the objectives only).
+int  zn_area_at(const ZoneNet *z, const float *pos);
 // One of the zone's points (seed picks which); -1 when the zone has none.
 int  zn_zone_point(const ZoneNet *z, int zone, unsigned seed);
 // Route from point a to point b: the positions to walk (corners and points, without a), their flags, at most maxPts.

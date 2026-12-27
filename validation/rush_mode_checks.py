@@ -74,7 +74,7 @@ static int plan_path(int i,char*s,float x,float y,float z){(void)s;
 '''
 # plan_path uses the actual state declaration, so place it after that declaration.
 a=PRE.index('static float queued');pre=PRE[:a]+PROFILE+'\n#include "mode_profiles.inc"\nstatic const BMModeProfile *g_modeProfile;\n#include "mcom_aim.h"   /* AltBotMod V35 */\n'+BOT+'\n'+PRE[a:]
-body=pre+'\n'+'\n'.join(function(native,n) for n in ['mode_profile','rush_target','mode_goal_clear','mode_brain_tick','mode_reassign_idle','mode_apply'])+r'''
+body=pre+'\n'+'\n'.join(function(native,n) for n in ['mode_profile','rush_target','rush_fallen_hold','mode_goal_clear','mode_brain_tick','mode_reassign_idle','mode_apply'])+r'''
 static void reset(const BMModeProfile*p,int mode){
  memset(&host,0,sizeof host);memset(players,0,sizeof players);memset(bodies,0,sizeof bodies);memset(inputs,0,sizeof inputs);
  memset(brains,0,sizeof brains);memset(navs,0,sizeof navs);memset(g_modeBot,0,sizeof g_modeBot);memset(g_drive,0,sizeof g_drive);
@@ -159,6 +159,16 @@ int main(void){
  *(int*)(players[0]+8)=2;assert(bm_rush_event(&g_rush,2,BM_RUSH_ARMED,H->frame));mode_brain_tick(0,(char*)bodies[0]);assert(g_modeBot[0].target==2);
  assert(bm_rush_event(&g_rush,2,BM_RUSH_DESTROYED,H->frame));mode_brain_tick(0,(char*)bodies[0]);assert(g_modeBot[0].target==1);
  puts("PASS: stalled M-COM approach yields its operator slot; defenders prioritize confirmed armed stations and skip destroyed stations");
+ /* Release 1.3: M-COM 1 destroyed - every other defender holds its ground, the rest guard M-COM 2; arming M-COM 2 calls them back */
+ reset(p,BM_MODE_RUSH);H->botCount=2;for(int b=0;b<2;b++){*(int*)(players[b]+8)=2;memcpy(bodies[b],p->mcom[2].pos,12);bodies[b][0]+=12+b*3;}
+ assert(bm_rush_event(&g_rush,1,BM_RUSH_DESTROYED,H->frame));ticks(24);
+ assert(g_modeBot[0].target==2 && g_modeBot[1].target==2 && g_modeBot[0].goalReady && g_modeBot[1].goalReady);
+ assert(dist2(g_modeBot[0].goal,p->mcom[1].pos)<30*30 && dist2(g_modeBot[1].goal,p->mcom[2].pos)<30*30 && dist2(p->mcom[1].pos,p->mcom[2].pos)>60*60);
+ memcpy(bodies[0],p->mcom[1].pos,12);bodies[0][0]+=5;   /* the holder stands at the fallen one, too far to defuse */
+ assert(bm_rush_event(&g_rush,2,BM_RUSH_ARMED,H->frame));H->frame++;mode_brain_tick(0,(char*)bodies[0]);assert(!g_modeBot[0].goalReady || dist2(g_modeBot[0].goal,p->mcom[2].pos)<30*30);
+ ticks(24);
+ for(int b=0;b<2;b++)assert(g_modeBot[b].target==2 && g_modeBot[b].goalReady && dist2(g_modeBot[b].goal,p->mcom[2].pos)<30*30);
+ puts("PASS: Release 1.3 - one M-COM destroyed: half of the defenders hold its ground, the others guard the last one; arming it calls them all back");
  p=mode_profile("MP_017","TeamDeathMatch0");reset(p,BM_MODE_TDM);H->botCount=1;planResult=0;mode_brain_tick(0,(char*)bodies[0]);memcpy(goal,g_modeBot[0].goal,12);H->frame+=3;mode_brain_tick(0,(char*)bodies[0]);assert(dist2(goal,g_modeBot[0].goal)==0);planResult=1;H->frame+=3;mode_brain_tick(0,(char*)bodies[0]);assert(navs[0].mode==3);navs[0].mode=1;H->frame=g_modeBot[0].guardUntil;mode_brain_tick(0,(char*)bodies[0]);assert(dist2(goal,g_modeBot[0].goal)>1);
  puts("PASS: actual Noshahr TDM preserves unfinished patrol goals and rotates its destination after arrival");return 0;
 }

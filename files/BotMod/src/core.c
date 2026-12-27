@@ -20,7 +20,7 @@
 #include "learn.h"
 #include "zone_nav.h"   // AltBotMod V34: objective mesh
 static void trace_level_load(void);
-static void zone_level_load(void); static int zone_plan(int i, char *soldier, float tx, float ty, float tz); static void zone_stuck(int i, const float *pos); static void zone_note_death(int team, const float *pos);
+static void zone_level_load(void); static int zone_plan(int i, char *soldier, float tx, float ty, float tz, int wide); static void zone_stuck(int i, const float *pos); static void zone_note_death(int team, const float *pos);
 static int zone_guard_point(const float *mcom, unsigned seed, float *out); static void zone_stats(void); static unsigned g_zonePathAt[MAX_BOTS];   // AltBotMod V34 (zone_native.inc)
 static char *g_supplyFailTo[MAX_BOTS]; static unsigned g_supplyFailAt[MAX_BOTS];   // AltBotMod V34: the caller a supply run gave up on
 static int squad_order_flag(int team, int squad, int *defend); static int squad_order_rush(int i); static int squad_order_chat(const char *who, const char *cmd, const char *arg);
@@ -2542,7 +2542,7 @@ static int plan_path_real(int i, char *soldier, float tx, float ty, float tz)
 {
     g_zonePathAt[i] = 0;
     {   // AltBotMod V34: at an objective, the walking mesh of it first
-        int zr = zone_plan(i, soldier, tx, ty, tz);
+        int zr = zone_plan(i, soldier, tx, ty, tz, 0);
         if (zr > 0) return zr;
         if (g_lastPlanDeferred) return 0;
     }
@@ -2550,6 +2550,12 @@ static int plan_path_real(int i, char *soldier, float tx, float ty, float tz)
         // (V3: to any point near the recorded network)
         int traced = trace_plan(i, soldier, tx, ty, tz);
         if (traced) return traced;
+        if (g_lastPlanDeferred) return 0;
+    }
+    {   // Release 1.3: no saved route gets there - the mesh from further out (an M-COM off the routes, the ground of an
+        // open mesh between the objectives), before the grid
+        int zr = zone_plan(i, soldier, tx, ty, tz, 1);
+        if (zr > 0) return zr;
         if (g_lastPlanDeferred) return 0;
     }
     {   // Caspian V3: a short move that is a clear straight walk needs no queued grid search. In V2 the one shared

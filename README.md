@@ -1,8 +1,15 @@
-# AltBotMod - Release 1.2
+# AltBotMod - Release 1.3
 
 **AltBotMod** adds AI bots to a Battlefield 3 dedicated server. It is a native mod: no Venice Unleashed, and players need nothing extra. It runs on the ALP, bf4play and BF-Portable builds of `bf3_server_Final.exe`; the installer checks for that file before it changes anything.
 
-> **Version note:** this is public **Release 1.2**. It is built from the internal development line **V35.4 "New Ground"** (Release 1.1 was internal V35.1, Release V1 was internal V34 "Squad Up"). The internal version number appears in the server log (`enhanced: AltBotMod V35.4 - New Ground`). Release notes and the full development history are in [CHANGELOG-AltBotMod.md](CHANGELOG-AltBotMod.md).
+> **Version note:** this is public **Release 1.3**. It is built from the internal development line **V35.5 "Open Ground"** (Release 1.2 was internal V35.4, Release 1.1 was internal V35.1, Release V1 was internal V34 "Squad Up"). The internal version number appears in the server log (`enhanced: AltBotMod V35.5 - Open Ground`). Release notes and the full development history are in [CHANGELOG-AltBotMod.md](CHANGELOG-AltBotMod.md).
+
+## What's new in Release 1.3
+
+- **New objective meshes for every map.** All 115 meshes are rebuilt from the latest reference meshes: one mesh per level shared by its modes, with upper floors, ladder platforms and ship decks back in. 27 of them are **open meshes** that cover the ground between the objectives too: Capture the Flag on all four End Game maps, Rush on most levels and Conquest Large on many.
+- **Bots walk the mesh where no saved route reaches.** When the saved routes find no way to a target, bots now walk the objective mesh from further out (up to 150 m beyond an objective's zone, or anywhere on an open mesh within 600 m) before falling back to the slower walking map. This closes the Capture the Flag gaps on Operation Riverside and Nebandan Flats, and joins Kiasar Railroad's Squad Rush M-COM 1 to the spawns beside it.
+- **Fewer bots jammed at M-COMs.** An M-COM's guard area now leaves out spots that only lead to it the long way round (a floor above it, a dead end between crates), where guards used to block each other.
+- **Rush defenders split after the first M-COM falls.** Half hold the ground at the destroyed M-COM and half guard the one that is left, instead of all crowding the last one. If that M-COM is armed, they all go to disarm it.
 
 ## What's new in Release 1.2
 
@@ -16,7 +23,7 @@
 - **Built-in updater.** Server Control has an **Updates** tab and AltBotMod Command an **⟳ Updates** button. They check GitHub for a newer release, show its notes, and download and install it in one click (see [Updating from the launcher](#updating-from-the-launcher)).
 - **Clearer log lines:** routes are called "saved routes" / "saved roads" and the mesh "objective mesh" everywhere.
 
-Earlier releases: Release 1.1 fixed server lag and idle boats on maps with boats, added Squad Rush on 12 more maps, bots spreading out and avoiding spots where their team just died. Details: [CHANGELOG-AltBotMod.md](CHANGELOG-AltBotMod.md#release-12-internal-v352).
+Earlier releases: Release 1.2 added Capture the Flag meshes, the built-in updater, one-way recorded jumps and a Rush check of every map. Release 1.1 fixed server lag and idle boats on maps with boats, added Squad Rush on 12 more maps, bots spreading out and avoiding spots where their team just died. Details: [CHANGELOG-AltBotMod.md](CHANGELOG-AltBotMod.md#release-12-internal-v352).
 
 > **Status:** the features below were built from real server logs and tested offline with automated checks and sanitizer builds. Several features have not yet been run in a live round. See [Not yet tested in a live round](#not-yet-tested-in-a-live-round).
 
@@ -76,7 +83,7 @@ Earlier releases: Release 1.1 fixed server lag and idle boats on maps with boats
 - Makes sure every BF-Portable server you run is set to 64 players (`vars.maxPlayers 64` in `Startup.txt` and `PLAYERS=64` in `_StartServer*.bat`). Only that value is changed, and the file is backed up first. Restart the server afterwards for it to take effect.
 - Creates the desktop and Start-menu shortcuts for AltBotMod Command.
 
-**Checking that it loaded:** open `BotMod_<port>.log` and look for `enhanced: AltBotMod V35.4 - New Ground`.
+**Checking that it loaded:** open `BotMod_<port>.log` and look for `enhanced: AltBotMod V35.5 - Open Ground`.
 
 ---
 
@@ -128,7 +135,7 @@ The features are grouped by area. Each one lists what the bots do and any settin
 - Away from the saved routes and meshes, bots use a walking map of the level. The server maps the play area during the first round on each map/mode and saves it as `BotMod_nav_<Level>_<Mode>.bin` in the server folder; later rounds load it at once.
 - A mode played for the first time borrows the walking map of another mode on the same level and maps only what is missing, so that first round is slower in the new areas.
 - The package ships walking maps in `files\server`; the installer adds them and never replaces one your server already made.
-- Known first-round gaps: Squad Rush on Alborz Mountains (M-COM 1) and Kiasar Railroad (both M-COMs) has no saved route near the M-COM yet, so bots rely on the walking map there until the server has played that mode once.
+- Known first-round gap: Squad Rush on Alborz Mountains (M-COM 1) has no saved route near the M-COM, and its objective mesh doesn't join it to the attackers' spawns, so bots rely on the walking map there until the server has played that mode once. (Release 1.3: Kiasar Railroad's Squad Rush M-COMs are now on the same mesh piece as the spawns beside them.)
 
 **Learning from stuck spots** (see [Learning files](#learning-files-and-data-folders))
 - Each place a bot gets stuck is recorded, together with whether it got through afterwards and whether a jump did it.
@@ -354,7 +361,7 @@ To start learning from scratch on a map, delete its `.learn` file while the serv
 
 Each server writes `BotMod_<port>.log`. Useful lines:
 
-- `enhanced: AltBotMod V35.4 - New Ground` (version loaded)
+- `enhanced: AltBotMod V35.5 - Open Ground` (version loaded)
 - `zone: ... walks the objective mesh` (mesh routes in use)
 - `zone: the mesh connection ... closed` (a stuck mesh link was closed)
 - `zone: ... deaths weighed` (in the mesh summary: deaths the routes avoided)
@@ -410,6 +417,7 @@ Please report what you see for these:
 - Jet stall recovery and the wider patrol area
 - Squad Rush on the 12 new levels (`rush:` lines)
 - Rush bots cut off on a carrier deck (`swim: ... goes over the side`) and Damavand's summit jump (`fall: ... parachute`)
+- Release 1.3: the open meshes and mesh routes where no saved route reaches (`zone: ... where no saved route reached`), Capture the Flag on the End Game maps, and Rush defenders holding a destroyed M-COM's ground
 - The launcher updater on a real Windows PC (Server Control's Updates tab and Command's Updates button)
 - Bot boats on Kharg Island and other water maps (`drive: ... drives N waypoint(s)` after leaving the slip)
 

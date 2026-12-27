@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AltBotMod V35.4 - New Ground: offline checks.
+"""AltBotMod V35.5 - Open Ground: offline checks.
 
 1. The objective walking mesh (zone_nav.c): the shipped .zon files are exactly what the
    converter makes from the JSON; zone_nav.c loads all 97, routes inside every zone (ASan/UBSan), keeps one-way
@@ -57,7 +57,7 @@ def check_mesh(sanitize):
         assert m and int(m.group(1)) == 242 and int(m.group(2)) == 242 and int(m.group(3)) == 242 and int(m.group(4)) >= 233, out   # (V35: + the 24 M-COMs of the 12 Squad Rush layouts made from the RC2 meshes; 218 recorded, 217 of them reachable)
         print('PASS: ' + m.group(0) + ' (all Rush and Squad Rush maps)')
     core = (SRC / 'core.c').read_text(); zn = (SRC / 'zone_native.inc').read_text()
-    assert 'int zr = zone_plan(i, soldier, tx, ty, tz);' in core and core.index('int zr = zone_plan(') < core.index('int traced = trace_plan(i, soldier, tx, ty, tz);')
+    assert 'int zr = zone_plan(i, soldier, tx, ty, tz, 0);' in core and core.index('int zr = zone_plan(') < core.index('int traced = trace_plan(i, soldier, tx, ty, tz);') < core.index('int zr = zone_plan(i, soldier, tx, ty, tz, 1);')   # (Release 1.3: the mesh from further out after the saved routes)
     assert 'zone_stuck(i, pos);' in core and 'zone_level_load();   // AltBotMod V34' in core and 'zone_guard_point(goal,' in (SRC / 'modes_native.inc').read_text()
     assert 'BotMod_traces\\\\navzones\\\\%s.zon' in zn and 'if (w < 0) { g_lastPlanDeferred = 1; return 0; }' in zn
     print('PASS: near an objective the bots plan over the mesh first (then saved routes, then the grid); stuck reports cost the mesh connection; Rush guard posts from the M-COM zone')
@@ -268,8 +268,8 @@ def check_settings_version():
     sc = (SC / 'ServerControl-Core.ps1').read_text(); eh = (SRC / 'enhanced.h').read_text()
     assert "New-BmSetting 'ObjectiveMesh' 'Movement' 'bool' 0 1 1" in sc and "New-BmSetting 'VehicleWalkMeters' 'Vehicles' 'float' 25 6000 250" in sc
     assert "'float' 0 3000 900 'Jet area margin (m)'" in sc
-    assert '#define BM_ENHANCED_VERSION "AltBotMod V35.4 - New Ground"' in eh
-    assert 'New-BmBanner "AltBotMod V35.4"' in (SC / 'AltBotMod-ServerControl.ps1').read_text()
+    assert '#define BM_ENHANCED_VERSION "AltBotMod V35.5 - Open Ground"' in eh
+    assert 'New-BmBanner "AltBotMod V35.5"' in (SC / 'AltBotMod-ServerControl.ps1').read_text()
     print('PASS: ObjectiveMesh / VehicleWalkMeters in Server Control; version V34')
 
 if __name__ == '__main__':

@@ -1,4 +1,4 @@
-AltBotMod Release 1.2 (internal build V35.2 "New Ground")
+AltBotMod Release 1.3 (internal build V35.5 "Open Ground")
 
 1. Stop the BF3 server.
 2. Extract the whole package.

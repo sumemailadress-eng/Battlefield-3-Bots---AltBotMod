@@ -78,7 +78,7 @@ try {
     Assert (@($status.Servers | Where-Object { $_.Online }).Count -eq 1 -and ($status.Servers | Where-Object { $_.Online }).Info.Map -eq 'XP5_001') 'status: the running instance answers over RCON'
     # Release 1.2: the updater endpoints (the GitHub check itself runs in the background and may fail offline)
     $up = Call '/api/update'; $upd = $up.Content | ConvertFrom-Json
-    Assert ($up.StatusCode -eq 200 -and $upd.Installed.Release -eq '1.2' -and $upd.Installed.Build -like 'V35.4*' -and $upd.Phase -eq 'idle') "update: installed Release 1.2, idle ($($up.StatusCode))"
+    Assert ($up.StatusCode -eq 200 -and $upd.Installed.Release -eq '1.3' -and $upd.Installed.Build -like 'V35.5*' -and $upd.Phase -eq 'idle') "update: installed Release 1.3, idle ($($up.StatusCode))"
     $ui = Call '/api/update/install' $auth 'POST' @{ stopServers = $false }
     Assert ($ui.StatusCode -eq 409 -and $ui.Content -match 'newer release|running|already') "update: install refused without a newer release ($($ui.StatusCode))"
     Assert ((Call '/api/update/install' $auth 'GET').StatusCode -eq 400) 'update: install only by POST'

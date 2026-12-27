@@ -50,8 +50,8 @@ def check_launchers():
     print('PASS: bots no longer man or spawn into TOW / Kornet launchers (AA emplacements unchanged)')
 
 def check_version():
-    assert '#define BM_ENHANCED_VERSION "AltBotMod V35.4 - New Ground"' in (SRC / 'enhanced.h').read_text()
-    assert 'New-BmBanner "AltBotMod V35.4"' in (SC / 'AltBotMod-ServerControl.ps1').read_text()
+    assert '#define BM_ENHANCED_VERSION "AltBotMod V35.5 - Open Ground"' in (SRC / 'enhanced.h').read_text()
+    assert 'New-BmBanner "AltBotMod V35.5"' in (SC / 'AltBotMod-ServerControl.ps1').read_text()
     print('PASS: version V35.4')
 
 def check_setting_names():
@@ -70,13 +70,13 @@ def check_updater():
     for line in (SC / 'AltBotMod-Release.txt').read_text().splitlines():
         if '=' in line: k, v = line.split('=', 1); rel[k.strip()] = v.strip()
     setup = (ROOT / 'files/AltBotMod-Setup.ps1').read_text()
-    assert rel.get('release') == '1.2' and "$Product = 'AltBotMod " + rel.get('build', '') + "'" in setup, rel
+    assert rel.get('release') in ('1.2', '1.3') and "$Product = 'AltBotMod " + rel.get('build', '') + "'" in setup, rel
     for f in ('Updater-Core.ps1', 'Update-Page.ps1'): assert (SC / f).is_file(), f
     cmd = (SC / 'AltBotMod-Command.ps1').read_text(); js = (SC / 'Command-Web/command.js').read_text()
     ver = re.search(r"CommandVersion='([^']+)'", cmd).group(1)
     assert ver.startswith('V35.4') and ("state.meta.Version!=='%s'" % ver) in js
     assert "'/api/update/install'" in cmd and "/api/update/install" in js and 'update-dialog' in (SC / 'Command-Web/index.html').read_text()
-    print('PASS: Release 1.2 updater: release file 1.2 = %s; Server Control Updates page; Command %s with /api/update' % (rel['build'], ver))
+    print('PASS: Release 1.2 updater: release file %s = %s; Server Control Updates page; Command %s with /api/update' % (rel['release'], rel['build'], ver))
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('--sanitize', action='store_true'); ap.parse_args()

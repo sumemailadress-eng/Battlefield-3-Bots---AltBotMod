@@ -549,6 +549,17 @@ static int rush_target(int i,const float *me)
     }
     return best;
 }
+// Release 1.3 (as the reference dev bots' 3.7): one M-COM of the stage is destroyed - half of the defenders hold the ground
+// there, the others the M-COM that is left. All of them round the last one held it to the end of the round or lost it
+// within half a minute. Returns the destroyed M-COM's position for this defender's guard posts, NULL: as before (the
+// M-COM it guards is armed - all of them go to disarm it).
+static const float *rush_fallen_hold(int i,int team,int target)
+{
+    if(team!=2 || (i&1) || target<1 || target>16 || g_rush.objective[target].status==BM_RUSH_ARMED)return NULL;
+    for(int k=(g_rushStage-1)*2+1;k<=g_rushStage*2 && k<=16;k++)
+        if(k!=target && g_modeProfile->mcom[k].present && g_rush.objective[k].status==BM_RUSH_DESTROYED)return g_modeProfile->mcom[k].pos;
+    return NULL;
+}
 static int mode_goal_clear(int i,const float *goal)
 {
     for(int j=0;j<H->botCount;j++)if(j!=i && player_team(H->bots[j])==player_team(H->bots[i])){
@@ -733,12 +744,16 @@ static void mode_brain_tick(int i,char *soldier)
                 nav_cancel_path(i);bot_nav(i)->mode=2;bot_nav(i)->x=goal[0]+wx/wd*2.5f;bot_nav(i)->z=goal[2]+wz/wd*2.5f;
                 bot_brain(i)->targetFlag=(target-1)%2;return;
             }
+        }else if(team==2 && g_rush.objective[target].status==BM_RUSH_ARMED && g_modeBot[i].goalReady && dist2(g_modeBot[i].goal,goal)>45*45){
+            g_modeBot[i].goalReady=0;g_modeBot[i].routePending=0;g_modeBot[i].plannedAt=0;nav_cancel_path(i);   // (Release 1.3: a holder at the fallen one - to the armed M-COM)
+            return;
         }else if(!g_modeBot[i].goalReady || (H->frame>=g_modeBot[i].guardUntil && bot_nav(i)->mode!=3)){
             if(g_modeGoalProbeFrame==H->frame)return;
             if(g_modeGoalProbeFrame!=H->frame-1)g_modeGoalProbeNext=0;
             if(i<g_modeGoalProbeNext)return;
             g_modeGoalProbeFrame=H->frame;g_modeGoalProbeNext=i+1;
             if(g_modeGoalProbeNext>=H->botCount)g_modeGoalProbeNext=0;
+            {const float *hold=rush_fallen_hold(i,team,target);if(hold)goal=hold;}   // Release 1.3
             {   // V18: every third guard post inside a building near the station
                 float in[3];
                 if((i+g_modeBot[i].candidate)%3==0 && indoor_spot(i,goal,team==2?18.0f:24.0f,in)){
